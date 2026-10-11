@@ -12,10 +12,8 @@ IMPORTS
 
 import { cn } from "@utils";
 import { useMediaStore } from "@vidstack/react";
-import { useEdgesState, useNodesState, useReactFlow } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { cva } from "class-variance-authority";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { feature } from "topojson-client";
 import "vidstack/styles/base.css";
 import { CarbonIcon } from "./carbon-icons";
@@ -23,6 +21,8 @@ import { CarbonIcon } from "./carbon-icons";
 // COMPONENTS
 
 import { ErrorBoundary } from "@components/ErrorBoundary";
+import { Button, ButtonLink } from "@components/ui/button";
+import { CONTROL_VARIANTS } from "@components/ui/variants";
 import {
   Dialog,
   DialogContent,
@@ -30,8 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog";
-import Dagre from "@dagrejs/dagre";
-import { Slot } from "@radix-ui/react-slot";
 import * as Tabs from "@radix-ui/react-tabs";
 import { AlertError } from "@ui/alert";
 import {
@@ -46,12 +44,6 @@ import {
   MediaTimeSlider,
 } from "@vidstack/react";
 import {
-  Background,
-  Handle,
-  Panel,
-  Position,
-  ReactFlow,
-  ReactFlowProvider,
 } from "@xyflow/react";
 import React from "react";
 import {
@@ -63,12 +55,19 @@ import {
 
 // TYPES
 
-import type { Person } from "@lib/types";
+import type {
+  AudioCtrlsProps,
+  Person,
+  PlayerProps,
+} from "@lib/types";
 import type { Edge as ReactFlowEdge, Node, NodeProps } from "@xyflow/react";
 import type { VariantProps } from "class-variance-authority";
+
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { MapGeography } from "react-simple-maps";
+
+export { Button, ButtonLink };
 
 /*//////////////////////////////////////////////////
 COMPONENTS
@@ -120,16 +119,9 @@ export function Saibai(): JSX.Element {
                 ["Nathan Kam"],
                 ["Benjamin Li"],
               ].map(([n, h]) => (
-                <a
-                  key={n}
-                  className="flex gap-4 !outline-none transition-transform"
-                  href={h}
-                  target="_blank"
-                >
-                  <span className="decoration-2 underline-offset-4 hocus:underline">
-                    {n}
-                  </span>
-                </a>
+                <ButtonLink key={n} href={h} target="_blank">
+                  {n}
+                </ButtonLink>
               ))}
             </ul>
           </nav>
@@ -145,27 +137,13 @@ CONFIG
 /*//////////////////////////////////////////////////
 REGEX
 //////////////////////////////////////////////////*/
-const SHARED_REGEX = /^./;
-
-/**
- * Describes the documented declaration.
- *
- * @remarks Shared wrapper styles for the main Saibai panels.
- */
+/** Shared wrapper styles for corpus panels. */
 export const PANEL_CLASSES =
   "relative size-full overflow-clip rounded border border-cyan-800 scrim-cyan-900 scrim-14";
-/**
- * Describes the documented declaration.
- *
- * @remarks Shared layout styles for tab panels in the Saibai corpus UI.
- */
+/** Shared layout styles for corpus tab panels. */
 export const TAB_VIEW_CLASSES =
   "relative data-[state=active]:flex data-[state=inactive]:hidden h-screen w-full grow flex-col p-10";
-/**
- * Describes the documented declaration.
- *
- * @remarks Shared control styles for Saibai media buttons.
- */
+/** Shared control styles for Vidstack media buttons. */
 export const MEDIA_BUTTON_CLASSES =
   "flex size-12 items-center justify-center rounded-full outline-none ring-inset ring-offset-4 data-[focus]:ring-2 data-[focus]:ring-blue-400";
 
@@ -173,6 +151,7 @@ export const MEDIA_BUTTON_CLASSES =
 UI COMPONENTS
 //////////////////////////////////////////////////*/
 
+/**
 /**
  * Describes the documented declaration.
  *
@@ -261,7 +240,6 @@ export const Button = React.forwardRef<
 });
 Button.displayName = "Button";
 
-/**
  * Renders the acknowledgment component.
  *
  * @remarks Sensitivity warning modal intended for initial page load.
@@ -275,12 +253,10 @@ export function Acknowledgment(): React.JSX.Element {
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent
           aria-describedby={undefined}
-          className="light text-clip bg-white text-left text-cyan-900 dark:bg-white dark:text-cyan-900"
+          className="light text-clip text-left"
         >
           <DialogHeader>
-            <DialogTitle className="text-left text-cyan-900">
-              Sensitivity Warning
-            </DialogTitle>
+            <DialogTitle>Sensitivity Warning</DialogTitle>
             <DialogDescription className="sr-only">
               Aboriginal and Torres Strait Islander people sensitivity warning.
             </DialogDescription>
@@ -289,12 +265,7 @@ export function Acknowledgment(): React.JSX.Element {
             Aboriginal and Torres Strait Islander people should be aware that
             this website contains images, sounds and names of deceased persons.
           </p>
-          <Button
-            onClick={() => {
-              setIsOpen(false);
-            }}
-            className="mt-4 w-fit"
-          >
+          <Button onClick={() => setIsOpen(false)} className="mt-4">
             Continue
           </Button>
         </DialogContent>
@@ -446,22 +417,27 @@ export function MediaSlider({
 }
 
 /**
- * Renders the play button component.
+ * Renders Vidstack's play/pause control with an accessible label.
+ *
+/**
+ * Renders Vidstack's play/pause control with an accessible label.
  *
  * @remarks Vidstack Play/Pause button wrapper handling iconography.
  *
- * @param attrs - Additional HTML attributes passed through play button.
+ * @param props - Native attributes forwarded to the media play control.
  *
- * @returns Play/Pause button component.
+ * @returns Vidstack's accessible play/pause button.
  */
-function PlayButton({ ...attrs }) {
+
+ */
+function PlayButton(props: React.ComponentProps<typeof MediaPlayButton>) {
   const { paused } = useMediaStore();
-  const label = paused ? "Play" : "Pause";
+  const playbackLabel = paused ? "Play" : "Pause";
   return (
     <MediaPlayButton
-      className={cn(MEDIA_BUTTON_CLASSES)}
-      aria-label={label}
-      {...attrs}
+      className={MEDIA_BUTTON_CLASSES}
+      aria-label={playbackLabel}
+      {...props}
     >
       {paused ? (
         <CarbonIcon name="play-filled" className="block size-full scale-150" />
@@ -530,7 +506,7 @@ function AudioControls({
           <MediaTime type="duration" className="text-sm" />
         </div>
         <MediaMuteButton
-          className={cn(MEDIA_BUTTON_CLASSES)}
+          className={MEDIA_BUTTON_CLASSES}
           aria-label={muted ? "Unmute" : "Mute"}
           data-tooltip={muted ? "Unmute" : "Mute"}
         >
@@ -710,20 +686,19 @@ export function GeographicMap(): React.JSX.Element {
                   /**
                    * Handles click.
                    */
-                  let handleClick = () => {};
                   const isInteractive =
                     !isLine &&
                     ((properties.landuse &&
                       properties.landuse !== "residential") ||
                       (properties.name && properties.name !== "Saibai Island"));
+                  const handleClick = isInteractive
+                    ? () => setSelectedGeo(g)
+                    : undefined;
                   if (isInteractive) {
                     className = cn(
                       className,
                       "pointer-events-auto fill-yellow-300 hover:cursor-pointer hover:fill-yellow-400",
                     );
-                    handleClick = () => {
-                      setSelectedGeo(g);
-                    };
                   }
                   return (
                     <Geography
@@ -750,10 +725,10 @@ export function GeographicMap(): React.JSX.Element {
           >
             <DialogContent
               aria-describedby={undefined}
-              className="text-clip bg-white text-left text-cyan-900 dark:bg-white dark:text-cyan-900"
+              className="text-clip text-left"
             >
-              <DialogHeader className="text-left">
-                <DialogTitle className="font-mono text-4xl font-bold text-cyan-900">
+              <DialogHeader>
+                <DialogTitle className="font-mono text-4xl font-bold">
                   {selectedGeo.properties?.name ||
                     (selectedGeo.properties?.landuse &&
                       selectedGeo.properties.landuse.charAt(0).toUpperCase() +
@@ -1477,6 +1452,7 @@ export function Genealogy(): React.JSX.Element {
   );
 }
 
+
 /*//////////////////////////////////////////////////
 MAIN CORPUS DASHBOARD
 //////////////////////////////////////////////////*/
@@ -1488,12 +1464,10 @@ MAIN CORPUS DASHBOARD
  *
  * @param value - Identifies the specific tab panel.
  * @param children - Button label/content.
- *
- *
- * @returns Customized Radix Tabs.Trigger.
+ * @returns A tabs trigger that updates the URL and scrolls to the history panel when selected.
  */
 const TabsTrigger = ({
-  value: val,
+  value,
   children,
 }: {
   value: string;
@@ -1504,7 +1478,7 @@ const TabsTrigger = ({
    */
   const handleClick = () => {
     if (typeof window !== "undefined") {
-      const newUrl = `${window.location.pathname}?tab=${encodeURIComponent(val)}#history`;
+      const newUrl = `${window.location.pathname}?tab=${encodeURIComponent(value)}#history`;
       window.history.replaceState({}, "", newUrl);
       document
         .getElementById("history")
@@ -1513,10 +1487,12 @@ const TabsTrigger = ({
   };
   return (
     <Tabs.Trigger
-      value={val}
+      value={value}
       onClick={handleClick}
-      key={val}
-      className="-mx-2 rounded px-2 py-0.5 text-left hover:bg-cyan-800 active:bg-cyan-800 data-[state=active]:bg-cyan-700"
+      className={cn(
+        CONTROL_VARIANTS({ variant: "primary-ghost", size: "xs" }),
+        "-mx-2 rounded text-left",
+      )}
     >
       {children}
     </Tabs.Trigger>
@@ -1541,7 +1517,7 @@ const CORPUS_TABS = [
     id: "Genealogical",
     label: "Genealogical",
     className: TAB_VIEW_CLASSES,
-    Component: Genealogy,
+    Component: LazyGenealogy,
   },
 ];
 
@@ -1601,9 +1577,9 @@ function Corpus({ defaultTab }: { defaultTab: string }): React.JSX.Element {
             aria-label="Corpus view modes"
           >
             <h3 className="font-bold">Content</h3>
-            {CORPUS_TABS.map(({ id: i, label: l }) => (
-              <TabsTrigger key={i} value={i}>
-                {l}
+            {CORPUS_TABS.map(({ id, label }) => (
+              <TabsTrigger key={id} value={id}>
+                {label}
               </TabsTrigger>
             ))}
           </Tabs.List>
@@ -1616,7 +1592,9 @@ function Corpus({ defaultTab }: { defaultTab: string }): React.JSX.Element {
           {CORPUS_TABS.map((r) => (
             <Tabs.Content key={r.id} value={r.id} className={r.className}>
               {r.Component ? (
-                <r.Component />
+                <React.Suspense fallback={<div className="p-6">Loading corpus view…</div>}>
+                  <r.Component />
+                </React.Suspense>
               ) : (
                 <div className="max-w-prose">
                   {Object.entries({
