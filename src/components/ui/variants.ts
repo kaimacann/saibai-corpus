@@ -1,20 +1,31 @@
 import { cva } from "class-variance-authority";
 
 /** Semantic palette names available to the shared controls. */
-type UiColor = "primary" | "secondary" | "gray" | "destructive";
+export type UiColor = "primary" | "secondary" | "gray" | "destructive";
 /** Treatment names used to build a semantic UI variant. */
-type UiType =
-  "default" | "outline" | "ghost" | "tonal" | "saturated" | "underline";
+export type UiType =
+  | "default"
+  | "outline"
+  | "ghost"
+  | "tonal"
+  | "saturated"
+  | "link"
+  | "underline";
 /** Standard size scale shared across buttons and form controls. */
 export type UiSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 /** Valid color and treatment combinations for action controls. */
 export type ActionVariant =
   UiColor | `${UiColor}-${Exclude<UiType, "default" | "saturated">}`;
-
+/** Valid color and treatment combinations for input controls. */
+export type ControlVariant =
+  UiColor | `${UiColor}-${Extract<UiType, "outline" | "ghost" | "tonal">}`;
 /** Valid color and treatment combinations for containing surfaces. */
 export type SurfaceVariant =
-  UiColor | `${UiColor}-${Exclude<UiType, "default" | "underline">}`;
+  UiColor | `${UiColor}-${Exclude<UiType, "default" | "link" | "underline">}`;
+
+/** Button dimensions, extended with the compact icon-only option. */
+type ButtonSize = UiSize | "icon";
 
 const ACTION_VARIANT_CLASSES = {
   primary: "bg-cyan-700 text-white enabled:hover:bg-cyan-800",
@@ -23,6 +34,8 @@ const ACTION_VARIANT_CLASSES = {
   "primary-ghost": "text-cyan-900 enabled:hover:bg-cyan-100",
   "primary-tonal":
     "border border-cyan-800 bg-cyan-300 text-cyan-950 enabled:hover:bg-cyan-400",
+  "primary-link":
+    "text-cyan-900 dark:text-cyan-50 underline-offset-4 hover:underline focus-visible:underline disabled:hover:no-underline",
   "primary-underline": "text-cyan-900 dark:text-cyan-50 underline",
   secondary: "bg-yellow-300 text-yellow-950 enabled:hover:bg-yellow-400",
   "secondary-outline":
@@ -30,6 +43,8 @@ const ACTION_VARIANT_CLASSES = {
   "secondary-ghost": "text-yellow-950 enabled:hover:bg-yellow-100",
   "secondary-tonal":
     "border border-yellow-700 bg-yellow-300 text-yellow-950 enabled:hover:bg-yellow-400",
+  "secondary-link":
+    "text-yellow-950 underline-offset-4 hover:underline focus-visible:underline disabled:hover:no-underline",
   "secondary-underline": "text-yellow-950 underline",
   gray: "bg-gray-900 text-white enabled:hover:bg-gray-800",
   "gray-outline":
@@ -37,6 +52,8 @@ const ACTION_VARIANT_CLASSES = {
   "gray-ghost": "text-gray-900 enabled:hover:bg-gray-100",
   "gray-tonal":
     "border border-gray-200 bg-gray-100 text-gray-900 enabled:hover:bg-gray-200",
+  "gray-link":
+    "text-gray-700 dark:text-gray-200 underline-offset-4 hover:underline focus-visible:underline disabled:hover:no-underline",
   "gray-underline": "text-gray-700 dark:text-gray-200 underline",
   destructive:
     "border border-rose-700 bg-rose-600 text-white enabled:hover:bg-rose-600/90 dark:border-rose-800 dark:bg-rose-900 dark:hover:bg-rose-900/90",
@@ -45,10 +62,12 @@ const ACTION_VARIANT_CLASSES = {
   "destructive-ghost": "text-rose-700 enabled:hover:bg-rose-50",
   "destructive-tonal":
     "border border-rose-300 bg-rose-50 text-rose-950 enabled:hover:bg-rose-100",
+  "destructive-link":
+    "text-rose-700 underline-offset-4 hover:underline focus-visible:underline disabled:hover:no-underline",
   "destructive-underline": "text-rose-700 underline",
 } satisfies Record<ActionVariant, string>;
 
-const BUTTON_SIZE_CLASSES: Record<UiSize | "icon", string> = {
+const BUTTON_SIZE_CLASSES: Record<ButtonSize, string> = {
   xs: "h-6 px-2 text-xs",
   sm: "h-9 px-3 text-sm",
   md: "h-10 px-4 py-2 text-sm",
@@ -57,9 +76,12 @@ const BUTTON_SIZE_CLASSES: Record<UiSize | "icon", string> = {
   icon: "size-10 text-sm",
 };
 
-/** Compiles semantic palette and size options into the shared action-button classes. */
+/** Combines action color, treatment, and size choices into static button classes. */
 export const ACTION_VARIANTS = cva("", {
-  variants: { variant: ACTION_VARIANT_CLASSES, size: BUTTON_SIZE_CLASSES },
+  variants: {
+    variant: ACTION_VARIANT_CLASSES,
+    size: BUTTON_SIZE_CLASSES,
+  },
   defaultVariants: { variant: "primary" },
 });
 
@@ -95,10 +117,7 @@ const CONTROL_VARIANT_CLASSES = {
     "text-rose-200 enabled:hover:bg-rose-800 data-[state=active]:bg-rose-700 data-[state=active]:text-white",
   "destructive-tonal":
     "bg-rose-900 text-rose-100 data-[state=active]:bg-rose-700 data-[state=active]:text-white",
-} satisfies Record<
-  UiColor | `${UiColor}-${Extract<UiType, "outline" | "ghost" | "tonal">}`,
-  string
->;
+} satisfies Record<ControlVariant, string>;
 
 const CONTROL_SIZE_CLASSES: Record<UiSize, string> = {
   xs: "h-6 px-2 py-0.5 text-sm",
@@ -109,13 +128,17 @@ const CONTROL_SIZE_CLASSES: Record<UiSize, string> = {
 };
 
 export const CONTROL_VARIANTS = cva("inline-flex items-center justify-center", {
-  variants: { variant: CONTROL_VARIANT_CLASSES, size: CONTROL_SIZE_CLASSES },
+  variants: {
+    variant: CONTROL_VARIANT_CLASSES,
+    size: CONTROL_SIZE_CLASSES,
+  },
   defaultVariants: { variant: "primary", size: "md" },
 });
 
 const SURFACE_VARIANT_CLASSES = {
   primary: "border border-cyan-800 bg-white text-cyan-900",
-  "primary-outline": "border border-cyan-800 bg-transparent text-cyan-900",
+  "primary-outline":
+    "border border-cyan-800 bg-transparent text-cyan-900",
   "primary-ghost": "border-transparent bg-transparent text-cyan-900",
   "primary-tonal": "border border-cyan-200 bg-cyan-50 text-cyan-950",
   "primary-saturated": "border border-cyan-800 bg-cyan-800 text-white",
@@ -131,7 +154,8 @@ const SURFACE_VARIANT_CLASSES = {
   "gray-tonal": "border border-gray-200 bg-gray-100 text-gray-900",
   "gray-saturated": "border border-gray-900 bg-gray-900 text-white",
   destructive: "border border-rose-200 bg-white text-rose-950",
-  "destructive-outline": "border border-rose-600 bg-transparent text-rose-950",
+  "destructive-outline":
+    "border border-rose-600 bg-transparent text-rose-950",
   "destructive-ghost": "border-transparent bg-transparent text-rose-950",
   "destructive-tonal": "border border-rose-300 bg-rose-50 text-rose-950",
   "destructive-saturated": "border border-rose-800 bg-rose-800 text-white",
