@@ -1,6 +1,6 @@
 {
+{
   "$schema": "../node_modules/@terra-symposium/quality/quality.schema.json",
-  "root": "..",
   "sourceRoots": [
     "src"
   ],
@@ -18,11 +18,11 @@
     "@lib/": "src/lib/",
     "@utils": "src/lib/utils"
   },
-  "tsconfig": "config/tsconfig.json",
+  "tsconfig": "tsconfig.json",
   "enabledChecks": {
     "format": true,
-    "lint": false,
-    "knip": false,
+    "lint": true,
+    "knip": true,
     "type": true,
     "recommend": true,
     "name": true,
@@ -147,6 +147,7 @@
     "eslint": "eslint",
     "knip": "knip",
     "tsc": "tsc"
+  }
 }
 
 }
