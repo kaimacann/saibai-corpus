@@ -1,31 +1,32 @@
 {
   "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": [
+    "prettier"
+  ],
   "workspaces": {
     ".": {
       "entry": [
         "src/pages/**/*.astro",
-        "src/components/saibai.tsx",
-        "test/**/*.mjs",
-        "scripts/**/*.mjs"
+        "scripts/terra-quality.mjs"
       ],
       "project": [
-        "src/**/*.{astro,js,mjs,cjs,jsx,ts,tsx}",
-        "test/**/*.mjs",
-        "scripts/**/*.mjs"
+        "src/**/*.{js,mjs,cjs,jsx,ts,tsx,astro,css}"
       ],
-      "ignoreDependencies": ["@astrojs/check", "@astrojs/react", "astro"],
-      "paths": {
-        "@components/*": ["src/components/*"],
-        "@lib/*": ["src/lib/*"],
-        "@ui/*": ["src/components/ui/*"],
-        "@utils": ["src/lib/utils.ts"]
+      "astro": {
+        "config": "config/astro.config.mjs"
       }
     },
     "config": {
-      "ignoreDependencies": [
-        "prettier"
+      "entry": [
+        "knip.json",
+        "package.json",
+        "quality.json",
+        "tailwind.preset.ts",
+        "tsconfig.json"
       ],
-      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx}"]
+      "project": [
+        "*.{js,mjs,cjs,ts}"
+      ]
     }
   }
 }
