@@ -13,6 +13,7 @@
     "check": "cd .. && astro check --config config/astro.config.mjs --tsconfig config/tsconfig.json",
     "quality": "cd .. && astro sync --config config/astro.config.mjs && pnpm run lint && pnpm run knip && node scripts/terra-quality.mjs quality --all",
     "lint": "cd .. && eslint --config config/eslint.config.mjs .",
-    "knip": "cd .. && knip --config config/knip.json --tsConfig config/tsconfig.json"
+    "knip": "cd .. && knip --config config/knip.json --tsConfig config/tsconfig.json",
+    "test": "cd .. && node --test test/*.test.mjs"
   }
 }
