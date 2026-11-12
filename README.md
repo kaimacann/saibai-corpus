@@ -1,10 +1,8 @@
 # Saibai Corpus
 
-An interactive living corpus of Saibai stories, language, recordings, maps, and family connections.
+An interactive public historical corpus site presenting Saibai-related family, language, place, and oral-history materials. Its pages include genealogy and cultural collections; the content has cultural and community-specific reuse considerations.
 
-**Website:** [saibai-corpus.netlify.app](https://saibai-corpus.netlify.app) · **GitHub:** [kaimacann/saibai-corpus](https://github.com/kaimacann/saibai-corpus)
-
-## About
+## What it does
 
 The site brings together several ways to explore the corpus:
 
@@ -17,24 +15,38 @@ The site displays a sensitivity notice because its collection includes images, s
 
 The project’s MIT license applies to software source authored for the site; it does not grant a blanket license to corpus or third-party content. Read [`CONTENT-NOTICE.md`](CONTENT-NOTICE.md) before reusing material.
 
-## Run locally
+## Get started
 
 Use Node.js 22.19 or later and pnpm 10.30.3.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Useful checks:
-
-```sh
-pnpm check
-pnpm build
+pnpm run dev
 ```
 
 The development server prints the local URL when it starts. The production build is written to `dist/`.
 
-## Deploy on Netlify
+## Checks
 
-The Netlify project is [saibai-corpus](https://app.netlify.com/projects/saibai-corpus), and its intended public URL is [saibai-corpus.netlify.app](https://saibai-corpus.netlify.app). Connect this repository to that project, using the repository root as the base directory. The checked-in [`netlify.toml`](netlify.toml) sets `pnpm build` as the build command, `dist` as the publish directory, and Node.js 22.19. The site does not require runtime secrets.
+```sh
+pnpm check
+pnpm run build
+```
+
+## Structure
+
+`src/pages/` defines the site; `src/components/` contains corpus and genealogy views. `public/` holds published assets and `CONTENT-NOTICE.md` explains content use. The site displays a sensitivity notice for images, sounds, and names of deceased people.
+
+## Content and license
+
+The project’s MIT license applies to software source authored for the site; it does not grant blanket rights to corpus or third-party content. Read [`CONTENT-NOTICE.md`](CONTENT-NOTICE.md) before reusing material, and seek permission from relevant knowledge holders.
+
+## Deployment
+
+The Netlify project is [saibai-corpus](https://app.netlify.com/projects/saibai-corpus), with the intended public URL [saibai-corpus.netlify.app](https://saibai-corpus.netlify.app). Connect this repository using its root as the base directory. [`netlify.toml`](netlify.toml) sets `pnpm run build` as the build command, `dist` as the publish directory, and Node.js 22.19. The site does not require runtime secrets.
+
+## References
+
+- [Content notice](CONTENT-NOTICE.md)
+- [Astro configuration](config/astro.config.mjs)
+- [MIT software license](LICENSE)

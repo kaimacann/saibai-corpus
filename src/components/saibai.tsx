@@ -12,10 +12,10 @@ IMPORTS
 
 import { cn } from "@utils";
 import { useMediaStore } from "@vidstack/react";
-import "@xyflow/react/dist/style.css";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { feature } from "topojson-client";
 import "vidstack/styles/base.css";
+import { resolveCorpusTab } from "@lib/corpus-tabs";
 import { CarbonIcon } from "./carbon-icons";
 
 // COMPONENTS
@@ -30,8 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog";
-import * as Tabs from "@radix-ui/react-tabs";
 import { AlertError } from "@ui/alert";
+import * as Tabs from "@radix-ui/react-tabs";
 import {
   MediaMuteButton,
   MediaOutlet,
@@ -53,18 +53,50 @@ import {
 
 // TYPES
 
-import type {
-  AudioCtrlsProps,
-  Person,
-  PlayerProps,
-} from "@lib/types";
-import type { Edge as ReactFlowEdge, Node, NodeProps } from "@xyflow/react";
-
 import type { JSX } from "react";
 import type { ReactNode } from "react";
 import type { MapGeography } from "react-simple-maps";
 
 export { Button, ButtonLink };
+
+/** Loads the genealogy page chunk and adapts it for React.lazy.
+ *
+ * @returns The genealogy component in React.lazy's expected module shape.
+ */
+async function loadGenealogy(): Promise<{
+  default: typeof import("./saibai-genealogy").Genealogy;
+}> {
+  return { default: (await import("./saibai-genealogy")).Genealogy };
+}
+
+const LazyGenealogy = React.lazy(loadGenealogy);
+
+/** Footer identity and optional profile URL for a corpus contributor. */
+type Contributor = readonly [name: string, href?: string];
+const CONTRIBUTORS: Contributor[] = [
+  ["Kai Macann", "https://www.linkedin.com/in/kaimacann/"],
+  [
+    "Friendcis Meeko Estores",
+    "https://www.linkedin.com/in/meeko-estores-78444822b",
+  ],
+  ["Jack Linz", "https://www.linkedin.com/in/jack-linz-942a33358"],
+  ["Jake Salamon"],
+  ["Nathan Kam"],
+  ["Benjamin Li"],
+];
+
+/** Renders a contributor's name and optional profile destination in the footer.
+ * @param c - Display name and optional external profile URL.
+ * @returns A footer link for the contributor.
+ */
+function renderContributor(c: Contributor): React.JSX.Element {
+  const [name, href] = c;
+  return (
+    <ButtonLink key={name} href={href} target="_blank">
+      {name}
+    </ButtonLink>
+  );
+}
 
 /*//////////////////////////////////////////////////
 COMPONENTS
@@ -102,24 +134,7 @@ export function Saibai(): JSX.Element {
               <span>© {new Date().getFullYear()}</span>
             </span>
             <ul className="flex flex-col gap-2">
-              {[
-                ["Kai Macann", "https://www.linkedin.com/in/kaimacann/"],
-                [
-                  "Friendcis Meeko Estores",
-                  "https://www.linkedin.com/in/meeko-estores-78444822b",
-                ],
-                [
-                  "Jack Linz",
-                  "https://www.linkedin.com/in/jack-linz-942a33358",
-                ],
-                ["Jake Salamon"],
-                ["Nathan Kam"],
-                ["Benjamin Li"],
-              ].map(([n, h]) => (
-                <ButtonLink key={n} href={h} target="_blank">
-                  {n}
-                </ButtonLink>
-              ))}
+              {CONTRIBUTORS.map(renderContributor)}
             </ul>
           </nav>
         </footer>
@@ -131,6 +146,9 @@ export function Saibai(): JSX.Element {
 /*//////////////////////////////////////////////////
 CONFIG
 //////////////////////////////////////////////////*/
+/*//////////////////////////////////////////////////
+REGEX
+//////////////////////////////////////////////////*/
 /** Shared wrapper styles for corpus panels. */
 export const PANEL_CLASSES =
   "relative size-full overflow-clip rounded border border-cyan-800 scrim-cyan-900 scrim-14";
@@ -141,26 +159,6 @@ export const TAB_VIEW_CLASSES =
 export const MEDIA_BUTTON_CLASSES =
   "flex size-12 items-center justify-center rounded-full outline-none ring-inset ring-offset-4 data-[focus]:ring-2 data-[focus]:ring-blue-400";
 
-/*//////////////////////////////////////////////////
-UI COMPONENTS
-//////////////////////////////////////////////////*/
-
-type PersonGraphNode = Node<
-  {
-    nodeData: Person;
-    origin: boolean;
-    terminus: boolean;
-    setSelectedNode: React.Dispatch<React.SetStateAction<Person | null>>;
-  } & Record<string, unknown>,
-  "custom"
-> & { type: "custom" };
-
-type GenealogyNode =
-  | PersonGraphNode
-  | (Node<Record<string, never>, "marriageConnector"> & {
-      type: "marriageConnector";
-    });
-
 /**
  * Renders the acknowledgment component.
  *
@@ -170,6 +168,11 @@ type GenealogyNode =
  */
 export function Acknowledgment(): React.JSX.Element {
   const [isOpen, setIsOpen] = useState(true);
+  /** Closes the warning after the visitor acknowledges it. */
+  function closeWarning(): void {
+    setIsOpen(false);
+  }
+
   return (
     <ErrorBoundary name="Acknowledgment">
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -187,7 +190,7 @@ export function Acknowledgment(): React.JSX.Element {
             Aboriginal and Torres Strait Islander people should be aware that
             this website contains images, sounds and names of deceased persons.
           </p>
-          <Button onClick={() => setIsOpen(false)} className="mt-4">
+          <Button onClick={closeWarning} className="mt-4">
             Continue
           </Button>
         </DialogContent>
@@ -200,109 +203,104 @@ export function Acknowledgment(): React.JSX.Element {
 MEDIA COMPONENTS
 //////////////////////////////////////////////////*/
 
-/**
- * Renders the slider track component.
- *
- * @remarks Vidstack-based slider track base layer.
- *
- * @param className - Value passed to the helper.
- *
- *
- * @returns Track div element.
+/** Draws the neutral base beneath the audio slider's buffered and played ranges.
+ * @param className - Extra classes merged with the slider track styles.
+ * @returns The base track element.
  */
-const SliderTrack = ({ className }: { className?: string }) => (
-  <div
-    className={cn("absolute left-0 top-0 z-0 size-full bg-gray-100", className)}
-  />
-);
+function SliderTrack({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        "absolute left-0 top-0 z-0 size-full bg-gray-100",
+        className,
+      )}
+    />
+  );
+}
 
-/**
- * Renders the slider track fill component.
- *
- * @remarks Vidstack-based slider fill layer representing current playback.
- *
- * @param className - Value passed to the helper.
- *
- *
- * @returns Track fill div element.
+/** Draws the portion of the audio slider that has already played.
+ * @param className - Extra classes merged with the played-range styles.
+ * @returns The played-range element.
  */
-const SliderTrackFill = ({ className }: { className?: string }) => (
-  <div
-    className={cn(
-      "absolute left-0 top-0 z-20 size-full scale-x-[var(--slider-fill-rate)] bg-black will-change-transform live:bg-red-500",
-      className,
-    )}
-    style={{ transformOrigin: "left center" }}
-  />
-);
+function SliderTrackFill({
+  className,
+}: {
+  className?: string;
+}): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        "absolute left-0 top-0 z-20 size-full scale-x-[var(--slider-fill-rate)] bg-black will-change-transform live:bg-red-500",
+        className,
+      )}
+      style={{ transformOrigin: "left center" }}
+    />
+  );
+}
 
-/**
- * Renders the slider track progress component.
- *
- * @remarks Vidstack-based slider progress layer representing buffered media.
- *
- * @param className - Value passed to the helper.
- *
- *
- * @returns Progress div element.
+/** Draws the buffered range behind the played portion of the audio slider.
+ * @param className - Extra classes merged with the buffered-range styles.
+ * @returns The buffered-range element.
  */
-const SliderTrackProgress = ({ className }: { className?: string }) => (
-  <div
-    className={cn(
-      "absolute left-0 top-0 z-10 size-full scale-x-[calc(var(--media-buffered)/var(--media-duration))] bg-black opacity-10 will-change-transform",
-      className,
-    )}
-    style={{ transformOrigin: "left center" }}
-  />
-);
+function SliderTrackProgress({
+  className,
+}: {
+  className?: string;
+}): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        "absolute left-0 top-0 z-10 size-full scale-x-[calc(var(--media-buffered)/var(--media-duration))] bg-black opacity-10 will-change-transform",
+        className,
+      )}
+      style={{ transformOrigin: "left center" }}
+    />
+  );
+}
 
-/**
- * Renders the slider thumb component.
- *
- * @remarks Vidstack-based slider thumb indicator.
- *
- * @param className - Value passed to the helper.
- *
- *
- * @returns Thumb indicator div element.
+/** Marks the current playback position and follows the pointer while dragging.
+ * @param className - Extra classes merged with the slider thumb styles.
+ * @returns The playback-position indicator.
  */
-const SliderThumb = ({ className }: { className?: string }) => (
-  <div
-    className={cn(
-      "absolute left-[var(--slider-fill-percent)] top-0 z-20 h-full w-0.5 -translate-x-1/2 scale-200 group-data-[dragging]:left-[var(--slider-pointer-percent)]",
-      className,
-    )}
-  >
-    <div className="size-full rounded-full bg-black outline outline-1 outline-white group-data-[focus]:ring-2 group-data-[focus]:ring-blue-400" />
-  </div>
-);
+function SliderThumb({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        "absolute left-[var(--slider-fill-percent)] top-0 z-20 h-full w-0.5 -translate-x-1/2 scale-200 group-data-[dragging]:left-[var(--slider-pointer-percent)]",
+        className,
+      )}
+    >
+      <div className="size-full rounded-full bg-black outline outline-1 outline-white group-data-[focus]:ring-2 group-data-[focus]:ring-blue-400" />
+    </div>
+  );
+}
 
-/**
- * Renders the slider preview component.
- *
- * @remarks Hover preview container for the Vidstack slider.
- *
- * @param children - Preview components (thumbnails, timestamps).
- *
- *
- * @returns Preview container element.
+/** Positions thumbnail and time content at the slider's current hover point.
+ * @param children - Thumbnail and time components shown in the preview.
+ * @returns Vidstack's slider preview slot.
  */
-const SliderPreview = ({ children }: { children: ReactNode }) => (
-  <div
-    className="absolute left-[var(--preview-left)] top-[var(--preview-top)] flex -translate-x-1/2 translate-y-1 flex-col items-center justify-center gap-1 opacity-0 transition-opacity duration-200 ease-out group-data-[interactive]:opacity-100 group-data-[interactive]:ease-in"
-    slot="preview"
-  >
-    {children}
-  </div>
-);
+function SliderPreview({
+  children,
+}: {
+  children: ReactNode;
+}): React.JSX.Element {
+  return (
+    <div
+      className="absolute left-[var(--preview-left)] top-[var(--preview-top)] flex -translate-x-1/2 translate-y-1 flex-col items-center justify-center gap-1 opacity-0 transition-opacity duration-200 ease-out group-data-[interactive]:opacity-100 group-data-[interactive]:ease-in"
+      slot="preview"
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * Renders the media slider component.
  *
  * @remarks Vidstack Media Slider containing track, thumb, and preview.
  *
- * @param props Media source and optional CSS classes for the slider.
  * @param className - Additional CSS classes merged into media slider.
+ * @param src - Optional media source used to find a matching preview thumbnail.
  *
  * @returns Media time slider component.
  */
@@ -341,25 +339,19 @@ export function MediaSlider({
 /**
  * Renders Vidstack's play/pause control with an accessible label.
  *
-/**
- * Renders Vidstack's play/pause control with an accessible label.
- *
  * @remarks Vidstack Play/Pause button wrapper handling iconography.
  *
- * @param props - Native attributes forwarded to the media play control.
- *
+ * @param attrs - Additional attributes forwarded to the media play control.
  * @returns Vidstack's accessible play/pause button.
  */
-
- */
-function PlayButton(props: React.ComponentProps<typeof MediaPlayButton>) {
+function PlayButton(attrs: React.ComponentProps<typeof MediaPlayButton>) {
   const { paused } = useMediaStore();
   const playbackLabel = paused ? "Play" : "Pause";
   return (
     <MediaPlayButton
       className={MEDIA_BUTTON_CLASSES}
       aria-label={playbackLabel}
-      {...props}
+      {...attrs}
     >
       {paused ? (
         <CarbonIcon name="play-filled" className="block size-full scale-150" />
@@ -378,7 +370,6 @@ function PlayButton(props: React.ComponentProps<typeof MediaPlayButton>) {
  *
  * @remarks Consolidated media controls handling play, seek, volume, and timeline.
  *
- * @param props - AudioCtrlsProps.
  * @param className - Additional CSS classes merged into audio controls.
  * @param attrs - Additional HTML attributes passed through audio controls.
  *
@@ -454,15 +445,14 @@ function AudioControls({
  *
  * @remarks Core audio player component rendering artwork, metadata, and controls via Vidstack.
  *
- * @param props - PlayerProps containing media source and metadata.
- * @param src - Src input supplied to player's operation.
- * @param poster - Poster input supplied to player's operation.
- * @param title - Heading text shown in player.
- * @param author - Author input supplied to player's operation.
- * @param meta - Meta input supplied to player's operation.
- * @param className - Additional CSS classes merged into player.
- * @param alt - Alt input supplied to player's operation.
- * @param attrs - Additional HTML attributes passed through player.
+ * @param src - Audio URL loaded by the Vidstack media player.
+ * @param poster - Optional artwork displayed beside the recording details.
+ * @param title - Optional recording title; omitting it hides the details row.
+ * @param author - Optional speaker or singer credit displayed below the title.
+ * @param meta - Optional secondary recording information.
+ * @param className - Extra classes merged with the player container styles.
+ * @param alt - Alternative text for the artwork when a poster is supplied.
+ * @param attrs - Other Vidstack media-player options forwarded to the player.
  *
  * @returns Fully constructed MediaPlayer component.
  */
@@ -475,7 +465,10 @@ export function Player({
   className,
   alt,
   ...attrs
-}: {
+}: Omit<
+  React.ComponentProps<typeof MediaPlayer>,
+  "src" | "poster" | "title" | "className"
+> & {
   src: string;
   poster?: string;
   className?: string;
@@ -534,6 +527,29 @@ export function Player({
 MAP COMPONENT
 //////////////////////////////////////////////////*/
 
+/** Converts the configured Saibai Topology object into map-ready GeoJSON.
+ *
+ * @return The selected GeoJSON collection, or null when it is absent.
+ */
+function buildGeoJsonData() {
+  const objectKey = "export (1)1";
+  return SAIBAI.objects[objectKey]
+    ? feature(SAIBAI as never, SAIBAI.objects[objectKey] as never)
+    : null;
+}
+
+/** Provides the map-specific fallback while keeping the rest of the corpus usable.
+ * @returns An alert explaining that the map is unavailable.
+ */
+function renderMapFailureFallback(): React.JSX.Element {
+  return (
+    <AlertError
+      title="Map Display Error"
+      description="The geographic map of Saibai Island could not be displayed. The rest of the page remains fully accessible."
+    />
+  );
+}
+
 /**
  * Renders the geographic map component.
  *
@@ -544,24 +560,116 @@ MAP COMPONENT
 export function GeographicMap(): React.JSX.Element {
   const [selectedGeo, setSelectedGeo] = useState<MapGeography | null>(null);
 
-  const geoJsonData = useMemo(() => {
-    const objectKey = "export (1)1";
-    return SAIBAI.objects[objectKey]
-      ? feature(SAIBAI as never, SAIBAI.objects[objectKey] as never)
-      : null;
-  }, []);
+  const geoJsonData = useMemo(buildGeoJsonData, []);
+
+  /** Selects one map feature when its geography shape can open details.
+   * @param g - Geography feature rendered by react-simple-maps.
+   * @returns The feature element and optional selection handler.
+   */
+  function renderGeography(g: MapGeography): React.JSX.Element {
+    const properties = g.properties || {};
+    const isLine =
+      typeof g.geometry?.type === "string" &&
+      ["LineString", "MultiLineString"].includes(g.geometry.type);
+    let className = "pointer-events-none fill-transparent stroke-none";
+    if (properties.building === "house") className = "fill-amber-500";
+    else if (properties.building) className = "fill-red-950";
+    else if (properties.highway || properties.aeroway)
+      className = "fill-none stroke-gray-500 stroke-[0.05]";
+    else if (properties.natural === "coastline")
+      className = isLine
+        ? "stroke-emerald-800 stroke-[0.05] fill-none"
+        : "fill-emerald-800";
+    else if (properties.waterway)
+      className = isLine
+        ? "stroke-cyan-950 stroke-[0.05] fill-none"
+        : "fill-cyan-950";
+    else if (
+      properties.natural === "water" ||
+      properties.landuse === "reservoir"
+    )
+      className = "fill-cyan-950";
+    else if (properties.name && properties.name !== "Saibai Island" && !isLine)
+      className = "fill-amber-300 hover:fill-amber-400 hover:cursor-pointer";
+
+    const isInteractive =
+      !isLine &&
+      ((properties.landuse && properties.landuse !== "residential") ||
+        (properties.name && properties.name !== "Saibai Island"));
+    /** Opens the feature details dialog for the selected geography. */
+    function selectGeography(): void {
+      setSelectedGeo(g);
+    }
+    const handleClick = isInteractive ? selectGeography : undefined;
+    if (isInteractive) {
+      className = cn(
+        className,
+        "pointer-events-auto fill-yellow-300 hover:cursor-pointer hover:fill-yellow-400",
+      );
+    }
+
+    return (
+      <Geography
+        key={g.rsmKey}
+        geography={g}
+        onClick={handleClick}
+        className={cn(
+          "pointer-events-auto outline-none focus:outline-none active:outline-none",
+          g.rsmKey,
+          className,
+        )}
+      />
+    );
+  }
+
+  /** Renders every geography in the current GeoJSON collection.
+   * @param collection - Geography values supplied by react-simple-maps.
+   * @returns The map feature elements.
+   */
+  function renderGeographies(collection: {
+    geographies: MapGeography[];
+  }): ReactNode {
+    return collection.geographies.map(renderGeography);
+  }
+
+  /** Closes the selected feature dialog when Radix reports a close event.
+   * @param o - Whether the dialog should remain open.
+   */
+  function handleDialogOpenChange(o: boolean): void {
+    if (!o) setSelectedGeo(null);
+  }
+
+  /** Renders one video listed on the selected map feature.
+   * @param v - Video URL and optional title from the map properties.
+   * @param i - Video position used for the fallback title and React key.
+   * @returns The embedded video frame.
+   */
+  function renderSelectedVideo(
+    v: NonNullable<NonNullable<MapGeography["properties"]>["videos"]>[number],
+    i: number,
+  ): React.JSX.Element {
+    return (
+      <div
+        key={i}
+        className="relative mb-4 aspect-video w-full max-w-md overflow-hidden rounded"
+      >
+        <div className="absolute inset-0 z-0 animate-pulse rounded bg-gray-500" />
+        <iframe
+          src={`${v.src}?badge=0&autopause=0&player_id=0&app_id=58479`}
+          allow="autoplay; fullscreen; picture-in-picture"
+          className="relative z-10 size-full"
+          title={v.title || `Video ${i + 1}`}
+        />
+      </div>
+    );
+  }
 
   if (!geoJsonData) return <div>Loading map data or data is invalid...</div>;
 
   return (
     <ErrorBoundary
       name="SaibaiGeographicMap"
-      fallback={() => (
-        <AlertError
-          title="Map Display Error"
-          description="The geographic map of Saibai Island could not be displayed. The rest of the page remains fully accessible."
-        />
-      )}
+      fallback={renderMapFailureFallback}
     >
       <div className={PANEL_CLASSES}>
         <ComposableMap projection="geoMercator" className="size-full">
@@ -572,79 +680,13 @@ export function GeographicMap(): React.JSX.Element {
             maxZoom={500}
           >
             <Geographies geography={geoJsonData}>
-              {({ geographies }) =>
-                geographies.map((g) => {
-                  const properties = g.properties || {};
-                  const isLine =
-                    typeof g.geometry?.type === "string" &&
-                    ["LineString", "MultiLineString"].includes(g.geometry.type);
-                  let className =
-                    "pointer-events-none fill-transparent stroke-none";
-                  if (properties.building === "house")
-                    className = "fill-amber-500";
-                  else if (properties.building) className = "fill-red-950";
-                  else if (properties.highway || properties.aeroway)
-                    className = "fill-none stroke-gray-500 stroke-[0.05]";
-                  else if (properties.natural === "coastline")
-                    className = isLine
-                      ? "stroke-emerald-800 stroke-[0.05] fill-none"
-                      : "fill-emerald-800";
-                  else if (properties.waterway)
-                    className = isLine
-                      ? "stroke-cyan-950 stroke-[0.05] fill-none"
-                      : "fill-cyan-950";
-                  else if (
-                    properties.natural === "water" ||
-                    properties.landuse === "reservoir"
-                  )
-                    className = "fill-cyan-950";
-                  else if (
-                    properties.name &&
-                    properties.name !== "Saibai Island" &&
-                    !isLine
-                  )
-                    className =
-                      "fill-amber-300 hover:fill-amber-400 hover:cursor-pointer";
-                  /**
-                   * Handles click.
-                   */
-                  const isInteractive =
-                    !isLine &&
-                    ((properties.landuse &&
-                      properties.landuse !== "residential") ||
-                      (properties.name && properties.name !== "Saibai Island"));
-                  const handleClick = isInteractive
-                    ? () => setSelectedGeo(g)
-                    : undefined;
-                  if (isInteractive) {
-                    className = cn(
-                      className,
-                      "pointer-events-auto fill-yellow-300 hover:cursor-pointer hover:fill-yellow-400",
-                    );
-                  }
-                  return (
-                    <Geography
-                      key={g.rsmKey}
-                      geography={g}
-                      onClick={handleClick}
-                      className={cn(
-                        "pointer-events-auto outline-none focus:outline-none active:outline-none",
-                        g.rsmKey,
-                        className,
-                      )}
-                    />
-                  );
-                })
-              }
+              {renderGeographies}
             </Geographies>
           </ZoomableGroup>
         </ComposableMap>
 
         {selectedGeo && (
-          <Dialog
-            open={!!selectedGeo}
-            onOpenChange={(o) => !o && setSelectedGeo(null)}
-          >
+          <Dialog open={!!selectedGeo} onOpenChange={handleDialogOpenChange}>
             <DialogContent
               aria-describedby={undefined}
               className="text-clip text-left"
@@ -668,20 +710,7 @@ export function GeographicMap(): React.JSX.Element {
                   </DialogDescription>
                 )}
               </DialogHeader>
-              {selectedGeo.properties?.videos?.map((v, i) => (
-                <div
-                  key={i}
-                  className="relative mb-4 aspect-video w-full max-w-md overflow-hidden rounded"
-                >
-                  <div className="absolute inset-0 z-0 animate-pulse rounded bg-gray-500" />
-                  <iframe
-                    src={`${v.src}?badge=0&autopause=0&player_id=0&app_id=58479`}
-                    allow="autoplay; fullscreen; picture-in-picture"
-                    className="relative z-10 size-full"
-                    title={v.title || `Video ${i + 1}`}
-                  />
-                </div>
-              ))}
+              {selectedGeo.properties?.videos?.map(renderSelectedVideo)}
               {(!selectedGeo.properties?.videos ||
                 selectedGeo.properties.videos.length === 0) && (
                 <p className="mb-6 text-sm text-cyan-900 opacity-50">
@@ -697,679 +726,6 @@ export function GeographicMap(): React.JSX.Element {
 }
 
 /*//////////////////////////////////////////////////
-GENEALOGY COMPONENTS
-//////////////////////////////////////////////////*/
-
-const genealogyData: Person[] = [
-  {
-    id: "gemetu-0",
-    name: "Gemetu",
-    spouseId: "kokeu-0",
-    parents: [],
-    children: ["giwa-1", "asa-1", "asaii-1", "kaigab-1", "nancy-1"],
-    clans: ["Daibau"],
-    audio: [
-      {
-        title: "Maduba na puidam",
-        author: "Gemetu (singer, male)",
-        audio:
-          "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1077XX-0100M0.mp3",
-        date: "",
-        source: "Wax Cylinders",
-      },
-      {
-        title: "Mawau na puidam",
-        author: "Gemetu (singer, male)",
-        audio:
-          "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1079XX-0100M0.mp3",
-        date: "",
-        source: "Wax Cylinders",
-      },
-    ],
-  },
-  {
-    id: "kokeu-0",
-    name: "Kokeu",
-    spouseId: "gemetu-0",
-    parents: [],
-    children: ["giwa-1", "asa-1", "asaii-1", "kaigab-1", "nancy-1"],
-    clans: ["Samu"],
-  },
-  {
-    id: "giwa-1",
-    name: "Giwa",
-    spouseId: null,
-    parents: ["gemetu-0", "kokeu-0"],
-    children: [],
-    clans: [],
-  },
-  {
-    id: "asa-1",
-    name: "Asa",
-    spouseId: "kargar-1",
-    parents: ["gemetu-0", "kokeu-0"],
-    children: [
-      "warusam-2",
-      "nganabusa-2",
-      "aniba-2",
-      "warubam-2",
-      "wodi-2",
-      "tamu-2",
-    ],
-    clans: ["Daibau"],
-  },
-  {
-    id: "kargar-1",
-    name: "Kargar",
-    spouseId: "asa-1",
-    parents: [],
-    children: [
-      "warusam-2",
-      "nganabusa-2",
-      "aniba-2",
-      "warubam-2",
-      "wodi-2",
-      "tamu-2",
-    ],
-    clans: ["Kodal"],
-  },
-  {
-    id: "warusam-2",
-    name: "Warusam",
-    spouseId: null,
-    parents: ["asa-1", "kargar-1"],
-    children: [],
-    clans: ["Daibau"],
-  },
-  {
-    id: "nganabusa-2",
-    name: "Nganabusa",
-    spouseId: null,
-    parents: ["asa-1", "kargar-1"],
-    children: [],
-    clans: ["Daibau"],
-  },
-  {
-    id: "aniba-2",
-    name: "Aniba",
-    spouseId: null,
-    parents: ["asa-1", "kargar-1"],
-    children: [],
-    clans: ["Daibau"],
-  },
-  {
-    id: "warubam-2",
-    name: "Warubam",
-    spouseId: null,
-    parents: ["asa-1", "kargar-1"],
-    children: [],
-    clans: ["Daibau"],
-  },
-  {
-    id: "wodi-2",
-    name: "Wodi",
-    spouseId: "tamu-2",
-    parents: ["asa-1", "kargar-1"],
-    children: ["baideu-3", "teniu-3", "mudu-3", "danazur-3"],
-    clans: ["Samu"],
-  },
-  {
-    id: "tamu-2",
-    name: "Tamu",
-    spouseId: "wodi-2",
-    parents: ["asa-1", "kargar-1"],
-    children: ["baideu-3", "teniu-3", "mudu-3", "danazur-3"],
-    clans: ["Daibau"],
-  },
-  {
-    id: "baideu-3",
-    name: "Baideu",
-    spouseId: null,
-    parents: ["wodi-2", "tamu-2"],
-    children: [],
-    clans: ["Samu"],
-  },
-  {
-    id: "teniu-3",
-    name: "Teniu",
-    spouseId: null,
-    parents: ["wodi-2", "tamu-2"],
-    children: [],
-    clans: ["Samu"],
-  },
-  {
-    id: "mudu-3",
-    name: "Mudu",
-    spouseId: null,
-    parents: ["wodi-2", "tamu-2"],
-    children: [],
-    clans: ["Samu"],
-  },
-  {
-    id: "danazur-3",
-    name: "Danazur",
-    spouseId: null,
-    parents: ["wodi-2", "tamu-2"],
-    children: [],
-    clans: ["Samu"],
-  },
-  {
-    id: "asaii-1",
-    name: "Asaii",
-    spouseId: "kawk-1",
-    parents: ["gemetu-0", "kokeu-0"],
-    children: ["giwa-2", "ngangabunga-2", "uniba-2"],
-    clans: ["Daibau"],
-  },
-  {
-    id: "kawk-1",
-    name: "Kawk",
-    spouseId: "asaii-1",
-    parents: [],
-    children: ["giwa-2", "ngangabunga-2", "uniba-2"],
-    clans: ["Samu"],
-  },
-  {
-    id: "giwa-2",
-    name: "Giwa",
-    spouseId: null,
-    parents: ["kawk-1", "asaii-1"],
-    children: [],
-    clans: ["Daibau"],
-  },
-  {
-    id: "ngangabunga-2",
-    name: "Ngangabunga",
-    spouseId: null,
-    parents: ["kawk-1", "asaii-1"],
-    children: [],
-    clans: ["Samu"],
-  },
-  {
-    id: "uniba-2",
-    name: "Uniba",
-    spouseId: null,
-    parents: ["kawk-1", "asaii-1"],
-    children: [],
-    clans: ["Samu"],
-  },
-  {
-    id: "saibai-2",
-    name: "Saibai",
-    spouseId: "kaigab-1",
-    parents: [],
-    children: [],
-    clans: ["Tabu"],
-  },
-  {
-    id: "kaigab-1",
-    name: "Kaigab",
-    spouseId: "saibai-2",
-    parents: ["gemetu-0", "kokeu-0"],
-    children: [],
-    clans: ["Tabu"],
-  },
-  {
-    id: "nancy-1",
-    name: "Nancy",
-    spouseId: null,
-    parents: ["gemetu-0", "kokeu-0"],
-    children: [],
-    clans: [],
-  },
-];
-
-/** Positions nodes with Dagre and returns the same edges in a new array.
- * @param opts Layout direction and optional node/rank spacing.
- * @returns Positioned nodes and a copied edge array.
- */
-const getLayoutedElements = <TNode extends Node>(
-  nodes: TNode[],
-  edges: ReactFlowEdge[],
-  opts: { direction: string; nodesep?: number; ranksep?: number },
-): { edges: ReactFlowEdge[]; nodes: TNode[] } => {
-  const g = new Dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
-  g.setGraph({
-    rankdir: opts.direction,
-    nodesep: opts.nodesep || 50,
-    ranksep: opts.ranksep || 50,
-  });
-  edges.forEach((e) => g.setEdge(e.source, e.target));
-  nodes.forEach((n) => {
-    let width = n.measured?.width ?? 150;
-    let height = n.measured?.height ?? 50;
-    if (n.type === "marriageConnector") {
-      width = 20;
-      height = 20;
-    }
-    g.setNode(n.id, { ...n, width, height });
-  });
-  Dagre.layout(g);
-  return {
-    nodes: nodes.map((n) => {
-      const { x, y } = g.node(n.id);
-      let width = n.measured?.width ?? 150;
-      let height = n.measured?.height ?? 50;
-      if (n.type === "marriageConnector") {
-        width = 20;
-        height = 20;
-      }
-      return {
-        ...n,
-        position: { x: x - width / 2, y: y - height / 2 },
-        draggable: false,
-      };
-    }),
-    edges: [...edges],
-  };
-};
-
-/**
- * Renders the person node component.
- *
- * @remarks React Flow Custom Node to display a Person in the tree.
- *
- * @param data - FlowNode data containing personal information and edge visibility toggles.
- *
- *
- *
- *
- * @returns Person Node.
- */
-function PersonNode({ data }: NodeProps<PersonGraphNode>) {
-  const { nodeData, setSelectedNode } = data;
-  /**
-   * Handles node click.
-   */
-  const handleNodeClick = () => {
-    const originalGNode = genealogyData.find(
-      (g) =>
-        g.id === nodeData.id ||
-        (g.name === nodeData.name &&
-          !genealogyData.some(
-            (p) => p.id === nodeData.id && p.name !== nodeData.name,
-          )),
-    );
-    setSelectedNode(
-      originalGNode || {
-        ...nodeData,
-        spouseId: null,
-        parents: [],
-        children: [],
-      },
-    );
-  };
-  return (
-    <Button
-      variant="primary"
-      size="md"
-      onClick={handleNodeClick}
-      className="h-20 max-w-48 flex-col gap-0 whitespace-normal text-pretty shadow-md"
-      disabled={!nodeData.audio}
-    >
-      <div className="text-center font-semibold">{nodeData.name}</div>
-      {nodeData.clans && nodeData.clans.length > 0 && (
-        <div className="mt-1 text-center text-xs opacity-80">
-          {nodeData.clans.join(", ")}
-        </div>
-      )}
-      {nodeData.annotations && nodeData.annotations.length > 0 && (
-        <div className="mt-1 text-center text-xs italic">
-          {nodeData.annotations.join(", ")}
-        </div>
-      )}
-      {data.origin && (
-        <Handle
-          type="target"
-          position={Position.Top}
-          className="!size-2 !border-none !bg-cyan-600"
-        />
-      )}
-      {data.terminus && (
-        <Handle
-          type="source"
-          position={Position.Bottom}
-          className="!size-2 !border-none !bg-cyan-600"
-        />
-      )}
-    </Button>
-  );
-}
-
-/**
- * Renders the marriage connector node component.
- *
- * @remarks Invisible intermediary node that joins two spouses and stems down to children.
- *
- * @returns Div element styling the marriage node and Handle connectors.
- */
-function MarriageConnectorNode() {
-  return (
-    <>
-      <div
-        style={{
-          width: "12px",
-          height: "12px",
-          backgroundColor: "#A0A0A0",
-          borderRadius: "50%",
-          border: "1px solid #666",
-        }}
-      />
-      <Handle
-        type="target"
-        position={Position.Top}
-        style={{
-          background: "transparent",
-          border: "none",
-          width: "1px",
-          height: "1px",
-          top: "-5px",
-        }}
-        isConnectable={true}
-      />
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        style={{
-          background: "transparent",
-          border: "none",
-          width: "1px",
-          height: "1px",
-          bottom: "-5px",
-        }}
-        isConnectable={true}
-      />
-    </>
-  );
-}
-
-/**
- * Renders the layout flow component.
- *
- * @remarks Coordinates graph state, Dagre layout initialization, and modal interaction for the Genealogy tree.
- *
- * @param genealogyData - Array of Person records defining the tree structure.
- *
- *
- * @returns React Flow map interface with layout controls and item inspection modal.
- */
-const LayoutFlow = ({ genealogyData }: { genealogyData: Person[] }) => {
-  // STATES
-  const [selNode, setSelNode] = useState<Person | null>(null);
-  const { fitView } = useReactFlow();
-  const [nodes, setNodes, onNodesChange] = useNodesState<GenealogyNode>([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<ReactFlowEdge>([]);
-  const containerRef = React.useRef<HTMLDivElement>(null);
-
-  // INIT
-  const { initialNodes, initialEdges } = useMemo(() => {
-    const nNodes: GenealogyNode[] = [];
-    const nEdges: ReactFlowEdge[] = [];
-    const personNodeMap = new Map<string, Person>();
-    const marriageSet = new Set<string>();
-    genealogyData.forEach((g) => {
-      nNodes.push({
-        id: g.id,
-        type: "custom",
-        data: {
-          setSelectedNode: setSelNode,
-          nodeData: g,
-          origin: false,
-          terminus: false,
-        },
-        position: { x: 0, y: 0 },
-      });
-      personNodeMap.set(g.id, g);
-    });
-    genealogyData.forEach((g) => {
-      if (g.spouseId) {
-        const primaryPersonId = g.id;
-        const spouseNodeId =
-          genealogyData.find((p) => p.id === g.spouseId)?.id ||
-          `spouse-node-for-${primaryPersonId}`;
-        if (!personNodeMap.has(spouseNodeId)) {
-          const spouseDisplayData: Person = {
-            id: spouseNodeId,
-            name: g.spouseId,
-            clans: [],
-            parents: [],
-            children: [],
-            spouseId: primaryPersonId,
-          };
-          nNodes.push({
-            id: spouseNodeId,
-            type: "custom",
-            data: {
-              setSelectedNode: setSelNode,
-              nodeData: spouseDisplayData,
-              origin: false,
-              terminus: false,
-            },
-            position: { x: 0, y: 0 },
-          });
-          personNodeMap.set(spouseNodeId, spouseDisplayData);
-        }
-        // Deduplicate structural relationships
-        const sortedIds = [primaryPersonId, spouseNodeId].sort();
-        const marriageNodeId = `marriage-${sortedIds[0]}-${sortedIds[1]}`;
-        if (!marriageSet.has(marriageNodeId)) {
-          marriageSet.add(marriageNodeId);
-          nNodes.push({
-            id: marriageNodeId,
-            type: "marriageConnector",
-            data: {},
-            position: { x: 0, y: 0 },
-          });
-          nEdges.push({
-            id: `edge-${primaryPersonId}-to-${marriageNodeId}`,
-            source: primaryPersonId,
-            target: marriageNodeId,
-            type: "smoothstep",
-            style: { strokeDasharray: "5,5", stroke: "#888" },
-          });
-          nEdges.push({
-            id: `edge-${spouseNodeId}-to-${marriageNodeId}`,
-            source: spouseNodeId,
-            target: marriageNodeId,
-            type: "smoothstep",
-            style: { strokeDasharray: "5,5", stroke: "#888" },
-          });
-          g.children.forEach((c) => {
-            if (personNodeMap.has(c)) {
-              nEdges.push({
-                id: `edge-${marriageNodeId}-to-${c}`,
-                source: marriageNodeId,
-                target: c,
-                type: "smoothstep",
-              });
-            }
-          });
-        }
-      } else {
-        g.children.forEach((c) => {
-          if (personNodeMap.has(c))
-            nEdges.push({
-              id: `edge-${g.id}-to-${c}`,
-              source: g.id,
-              target: c,
-              type: "smoothstep",
-            });
-        });
-      }
-    });
-    const tgts = new Set(nEdges.map((e) => e.target));
-    const srcs = new Set(nEdges.map((e) => e.source));
-    nNodes.forEach((n) => {
-      if (n.type === "custom") {
-        n.data.origin = tgts.has(n.id);
-        n.data.terminus = srcs.has(n.id);
-      }
-    });
-    return { initialNodes: nNodes, initialEdges: nEdges };
-  }, [genealogyData, setSelNode]);
-
-  React.useEffect(() => {
-    if (initialNodes.length > 0) {
-      const { nodes: layoutedNodes, edges: layoutedEdges } =
-        getLayoutedElements(initialNodes, initialEdges, {
-          direction: "TB",
-          nodesep: 70,
-          ranksep: 90,
-        });
-      setNodes(layoutedNodes);
-      setEdges(layoutedEdges);
-      // Native `fitView` React Flow prop correctly manages initial bounding box measurements safely.
-    }
-  }, [initialNodes, initialEdges, setNodes, setEdges]);
-
-  React.useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry.isIntersecting) {
-          window.requestAnimationFrame(() => {
-            fitView();
-          });
-        }
-      },
-      { threshold: 0.1 },
-    );
-    observer.observe(containerRef.current);
-    return () => {
-      observer.disconnect();
-    };
-  }, [fitView]);
-
-  const onLayout = useCallback(
-    (direction: string) => {
-      const { nodes: layoutedNodes, edges: layoutedEdges } =
-        getLayoutedElements(nodes, edges, {
-          direction,
-          nodesep: 70,
-          ranksep: 90,
-        });
-      setNodes([...layoutedNodes]);
-      setEdges([...layoutedEdges]);
-      window.requestAnimationFrame(() => fitView());
-    },
-    [nodes, edges, setNodes, setEdges, fitView],
-  );
-
-  return (
-    <div ref={containerRef} className="size-full">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        nodeTypes={{
-          custom: PersonNode,
-          marriageConnector: MarriageConnectorNode,
-        }}
-        fitView
-        fitViewOptions={{ padding: 0.2 }}
-        minZoom={0.1}
-        className="size-full"
-      >
-        <Background />
-        <Panel position="top-right">
-          <Button
-            variant="gray-outline"
-            size="icon"
-            type="button"
-            onClick={() => {
-              onLayout("TB");
-            }}
-            title="Vertical Layout"
-            aria-label="Vertical Layout"
-          >
-            <CarbonIcon name="maximize" />
-          </Button>
-        </Panel>
-        <Dialog open={!!selNode} onOpenChange={(o) => !o && setSelNode(null)}>
-          <DialogContent
-            aria-describedby={undefined}
-            className="text-clip bg-white text-left text-cyan-900 dark:bg-white dark:text-cyan-900"
-          >
-            {selNode && (
-              <>
-                <DialogHeader>
-                  <DialogTitle className="text-left font-mono text-4xl font-bold text-cyan-900">
-                    {selNode.name}
-                  </DialogTitle>
-                  <DialogDescription className="sr-only">
-                    Details for {selNode.name}
-                  </DialogDescription>
-                  {selNode.clans?.length > 0 && (
-                    <p className="text-left text-cyan-900/70">
-                      Clan: {selNode.clans.join(", ")}
-                    </p>
-                  )}
-                  {selNode.spouseId && (
-                    <p className="text-left text-cyan-900/70">
-                      Spouse:{" "}
-                      {selNode.spouseId
-                        .split("-")[0]
-                        .replace(SHARED_REGEX, (c) => c.toUpperCase())}
-                    </p>
-                  )}
-                  {selNode.children?.length > 0 && (
-                    <p className="text-left text-cyan-900/70">
-                      Children:{" "}
-                      {selNode.children
-                        .map((i) =>
-                          i
-                            .split("-")[0]
-                            ?.replace(SHARED_REGEX, (c) => c.toUpperCase()),
-                        )
-                        .join(", ")}
-                    </p>
-                  )}
-                </DialogHeader>
-                <div className="flex flex-col gap-y-3 pt-2">
-                  {selNode.audio?.map(({ title: t, author: a, audio: v }) => (
-                    <Player key={v} title={t} author={a} src={v} />
-                  ))}
-                </div>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
-      </ReactFlow>
-    </div>
-  );
-};
-
-/**
- * Renders the genealogy component.
- *
- * @remarks Exposes the top-level ReactFlowProvider wrapper for the LayoutFlow diagram.
- *
- * @returns Tree provider hierarchy.
- */
-export function Genealogy(): React.JSX.Element {
-  return (
-    <ErrorBoundary
-      name="SaibaiGenealogy"
-      fallback={() => (
-        <AlertError
-          title="Genealogy Tree Error"
-          description="The genealogy diagram of the Saibai families could not be displayed. The rest of the page remains fully accessible."
-        />
-      )}
-    >
-      <div className={PANEL_CLASSES}>
-        <ReactFlowProvider>
-          <LayoutFlow genealogyData={genealogyData} />
-        </ReactFlowProvider>
-      </div>
-    </ErrorBoundary>
-  );
-}
-
-
-/*//////////////////////////////////////////////////
 MAIN CORPUS DASHBOARD
 //////////////////////////////////////////////////*/
 
@@ -1382,17 +738,18 @@ MAIN CORPUS DASHBOARD
  * @param children - Button label/content.
  * @returns A tabs trigger that updates the URL and scrolls to the history panel when selected.
  */
-const TabsTrigger = ({
+function TabsTrigger({
   value,
   children,
 }: {
   value: string;
   children: React.ReactNode;
-}) => {
+}): React.JSX.Element {
   /**
    * Handles click.
    */
-  const handleClick = () => {
+  /** Updates the selected view in the URL and scrolls to its content. */
+  function handleClick(): void {
     if (typeof window !== "undefined") {
       const newUrl = `${window.location.pathname}?tab=${encodeURIComponent(value)}#history`;
       window.history.replaceState({}, "", newUrl);
@@ -1400,7 +757,7 @@ const TabsTrigger = ({
         .getElementById("history")
         ?.scrollIntoView({ behavior: "smooth" });
     }
-  };
+  }
   return (
     <Tabs.Trigger
       value={value}
@@ -1413,7 +770,7 @@ const TabsTrigger = ({
       {children}
     </Tabs.Trigger>
   );
-};
+}
 
 // Abstracted Tab Configs for Corpus
 const CORPUS_TABS = [
@@ -1437,29 +794,183 @@ const CORPUS_TABS = [
   },
 ];
 
+/** Identifier, label, style, and optional component for a corpus view. */
+type CorpusTab = (typeof CORPUS_TABS)[number];
+
+/** Keeps a corpus rendering error from removing the rest of the page.
+ * @returns A message that the corpus dashboard could not be rendered.
+ */
+function renderCorpusFailureFallback(): React.JSX.Element {
+  return (
+    <AlertError
+      title="Saibai Corpus Crashed"
+      description="An unexpected error occurred while rendering the Saibai Corpus dashboard. The rest of the page remains fully accessible."
+    />
+  );
+}
+
 /**
  * Renders the corpus component.
  *
  * @remarks The primary dashboard interface organizing Timeline, Map, and Genealogy views into tabs.
  *
  * @param defaultTab - Initializes the view (e.g., 'Chronological', 'Geographic', 'Genealogical').
- * @param props The initial tab selection for the corpus dashboard.
- *
  * @returns Fully composed layout with integrated sub-components.
  */
 function Corpus({ defaultTab }: { defaultTab: string }): React.JSX.Element {
+  const [selectedTab, setSelectedTab] = useState(
+    resolveCorpusTab("", defaultTab),
+  );
+  /** Restores a shared tab selection after the browser exposes the current URL. */
+  function hydrateSelectedTabFromLocation(): void {
+    setSelectedTab(resolveCorpusTab(window.location.search, defaultTab));
+  }
+  useEffect(hydrateSelectedTabFromLocation, [defaultTab]);
+
+  /** Renders one navigation control for a configured corpus view.
+   * @param t - View identifier and visible label.
+   * @returns The view's Radix tab trigger.
+   */
+  function renderTabButton(t: CorpusTab): React.JSX.Element {
+    return (
+      <TabsTrigger key={t.id} value={t.id}>
+        {t.label}
+      </TabsTrigger>
+    );
+  }
+
+  /** Renders one audio entry in the chronological corpus view.
+   * @param i - Recording metadata and audio source from the archive.
+   * @returns The audio player for the entry.
+   */
+  function renderTimelineItem(i: {
+    title: string;
+    author: string;
+    audio: string;
+  }): React.JSX.Element {
+    return (
+      <Player key={i.audio} title={i.title} author={i.author} src={i.audio} />
+    );
+  }
+
+  /** Renders a titled set of recordings in the chronological archive.
+   * @param s - Section heading and its description and recordings.
+   * @returns The sticky heading and its audio players.
+   */
+  function renderTimelineSection(
+    s: [string, TimelineGroup],
+  ): React.JSX.Element {
+    const [section, group] = s;
+    return (
+      <div key={section}>
+        <div className="sticky top-0 z-20 -mx-2 -mt-4">
+          <h2 className="bg-cyan-950 px-2 py-4 text-xl font-semibold">
+            {section}
+          </h2>
+          <div className="h-2 scrim-cyan-950 scrim-t-2" />
+        </div>
+        {group.description && <p className="mb-8">{group.description}</p>}
+        <div className="flex flex-col gap-y-4 pb-8">
+          {group.items.map(renderTimelineItem)}
+        </div>
+      </div>
+    );
+  }
+
+  /** Renders one tab panel and its selected view.
+   * @param t - View identifier, style, and optional component.
+   * @returns The tab panel and its view contents.
+   */
+  function renderCorpusPanel(t: CorpusTab): React.JSX.Element {
+    return (
+      <Tabs.Content key={t.id} value={t.id} className={t.className}>
+        {t.Component ? (
+          <React.Suspense
+            fallback={<div className="p-6">Loading corpus view…</div>}
+          >
+            <t.Component />
+          </React.Suspense>
+        ) : (
+          <div className="max-w-prose">
+            {Object.entries({
+              "Wax Cylinders": {
+                description:
+                  "During the 1898 Alfred Cort Haddon Expedition, Haddon, Ray, and Jack were on Saibai Island from 22 to 25 October and recorded a series of wax cylinders.",
+                date: "",
+                items: [
+                  {
+                    title: "Na puidam purda",
+                    author: "Wap (singer, male)",
+                    audio:
+                      "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1076XX-0100M0.mp3",
+                  },
+                  {
+                    title: "Maduba na puidam",
+                    author: "Gemetu (singer, male)",
+                    audio:
+                      "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1077XX-0100M0.mp3",
+                  },
+                  {
+                    title: "Mawa na puidam",
+                    author: "Kinaur (singer, male)",
+                    audio:
+                      "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1078XX-0100M0.mp3",
+                  },
+                  {
+                    title: "Mawau na puidam",
+                    author: "Gemetu (singer, male)",
+                    audio:
+                      "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1079XX-0100M0.mp3",
+                  },
+                  {
+                    title: "Nau poida",
+                    author: "Aimab (singer, male)",
+                    audio:
+                      "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1080XX-0100M0.mp3",
+                  },
+                  {
+                    title: "About Saibai",
+                    author: "Jack Assaii (speaker, male)",
+                    audio:
+                      "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1045XX-0100M0.mp3",
+                  },
+                ],
+              },
+              "Learn KKY": {
+                date: "",
+                items: [
+                  {
+                    title: "PART 01 - Oral history podcast",
+                    author: "Jeffrey Aniba Waia",
+                    audio:
+                      "https://learnkky.com/wp-content/uploads/2023/08/JEFFREY-ANIBA-WAIA-ORAL-HISTORY-PART-1.mp3?_=2",
+                  },
+                  {
+                    title: "PART 02 - Oral history podcast",
+                    author: "Jeffrey Aniba Waia",
+                    audio:
+                      "https://learnkky.com/wp-content/uploads/2023/08/JEFFREY-ANIBA-WAIA-ORAL-HISTORY-PART-2.mp3?_=2",
+                  },
+                  {
+                    title: "PART 03 - Oral history podcast",
+                    author: "Jeffrey Aniba Waia",
+                    audio:
+                      "https://learnkky.com/wp-content/uploads/2023/08/JEFFREY-ANIBA-WAIA-ORAL-HISTORY-PART-3.mp3?_=2",
+                  },
+                ],
+              },
+            }).map(renderTimelineSection)}
+          </div>
+        )}
+      </Tabs.Content>
+    );
+  }
+
   return (
-    <ErrorBoundary
-      name="SaibaiCorpus"
-      fallback={() => (
-        <AlertError
-          title="Saibai Corpus Crashed"
-          description="An unexpected error occurred while rendering the Saibai Corpus dashboard. The rest of the page remains fully accessible."
-        />
-      )}
-    >
+    <ErrorBoundary name="SaibaiCorpus" fallback={renderCorpusFailureFallback}>
       <Tabs.Root
-        defaultValue={defaultTab || "Chronological"}
+        value={selectedTab}
+        onValueChange={setSelectedTab}
         className="grid-cols-[1fr_3fr] sm:grid"
       >
         <div className="col-span-2 grid min-h-screen grid-cols-[3rem_1fr] grid-rows-[auto_1fr_auto] bg-cyan-50 sm:grid-cols-[1fr_3fr] dark:bg-cyan-800">
@@ -1493,11 +1004,7 @@ function Corpus({ defaultTab }: { defaultTab: string }): React.JSX.Element {
             aria-label="Corpus view modes"
           >
             <h3 className="font-bold">Content</h3>
-            {CORPUS_TABS.map(({ id, label }) => (
-              <TabsTrigger key={id} value={id}>
-                {label}
-              </TabsTrigger>
-            ))}
+            {CORPUS_TABS.map(renderTabButton)}
           </Tabs.List>
         </div>
 
@@ -1505,103 +1012,7 @@ function Corpus({ defaultTab }: { defaultTab: string }): React.JSX.Element {
           id="history"
           className="relative z-20 row-start-2 min-h-screen bg-cyan-950 text-cyan-200"
         >
-          {CORPUS_TABS.map((r) => (
-            <Tabs.Content key={r.id} value={r.id} className={r.className}>
-              {r.Component ? (
-                <React.Suspense fallback={<div className="p-6">Loading corpus view…</div>}>
-                  <r.Component />
-                </React.Suspense>
-              ) : (
-                <div className="max-w-prose">
-                  {Object.entries({
-                    "Wax Cylinders": {
-                      description:
-                        "During the 1898 Alfred Cort Haddon Expedition, Haddon, Ray, and Jack were on Saibai Island from 22 to 25 October and recorded a series of wax cylinders.",
-                      date: "",
-                      items: [
-                        {
-                          title: "Na puidam purda",
-                          author: "Wap (singer, male)",
-                          audio:
-                            "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1076XX-0100M0.mp3",
-                        },
-                        {
-                          title: "Maduba na puidam",
-                          author: "Gemetu (singer, male)",
-                          audio:
-                            "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1077XX-0100M0.mp3",
-                        },
-                        {
-                          title: "Mawa na puidam",
-                          author: "Kinaur (singer, male)",
-                          audio:
-                            "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1078XX-0100M0.mp3",
-                        },
-                        {
-                          title: "Mawau na puidam",
-                          author: "Gemetu (singer, male)",
-                          audio:
-                            "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1079XX-0100M0.mp3",
-                        },
-                        {
-                          title: "Nau poida",
-                          author: "Aimab (singer, male)",
-                          audio:
-                            "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1080XX-0100M0.mp3",
-                        },
-                        {
-                          title: "About Saibai",
-                          author: "Jack Assaii (speaker, male)",
-                          audio:
-                            "https://www.true-echoes.com/wp-content/uploads/025A-C0080X1045XX-0100M0.mp3",
-                        },
-                      ],
-                    },
-                    "Learn KKY": {
-                      date: "",
-                      items: [
-                        {
-                          title: "PART 01 - Oral history podcast",
-                          author: "Jeffrey Aniba Waia",
-                          audio:
-                            "https://learnkky.com/wp-content/uploads/2023/08/JEFFREY-ANIBA-WAIA-ORAL-HISTORY-PART-1.mp3?_=2",
-                        },
-                        {
-                          title: "PART 02 - Oral history podcast",
-                          author: "Jeffrey Aniba Waia",
-                          audio:
-                            "https://learnkky.com/wp-content/uploads/2023/08/JEFFREY-ANIBA-WAIA-ORAL-HISTORY-PART-2.mp3?_=2",
-                        },
-                        {
-                          title: "PART 03 - Oral history podcast",
-                          author: "Jeffrey Aniba Waia",
-                          audio:
-                            "https://learnkky.com/wp-content/uploads/2023/08/JEFFREY-ANIBA-WAIA-ORAL-HISTORY-PART-3.mp3?_=2",
-                        },
-                      ],
-                    },
-                  }).map(([s, d]) => (
-                    <div key={s}>
-                      <div className="sticky top-0 z-20 -mx-2 -mt-4">
-                        <h2 className="bg-cyan-950 px-2 py-4 text-xl font-semibold">
-                          {s}
-                        </h2>
-                        <div className="h-2 scrim-cyan-950 scrim-t-2" />
-                      </div>
-                      {"description" in d && d.description && (
-                        <p className="mb-8">{d.description}</p>
-                      )}
-                      <div className="flex flex-col gap-y-4 pb-8">
-                        {d.items.map(({ title: t, author: a, audio: v }) => (
-                          <Player key={v} title={t} author={a} src={v} />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Tabs.Content>
-          ))}
+          {CORPUS_TABS.map(renderCorpusPanel)}
         </div>
       </Tabs.Root>
     </ErrorBoundary>
