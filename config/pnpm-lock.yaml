@@ -139,8 +139,8 @@ importers:
         specifier: ^1.0.7
         version: 1.0.7(tailwindcss@3.4.19(yaml@2.9.1))
       tailwindcss-scrim-gradients:
-        specifier: ^0.4.2
-        version: 0.4.2(tailwindcss@3.4.19(yaml@2.9.1))
+        specifier: ^1.0.1
+        version: 1.0.1(tailwindcss@3.4.19(yaml@2.9.1))
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -3448,8 +3448,8 @@ packages:
     peerDependencies:
       tailwindcss: '>=3.0.0 || insiders'
 
-  tailwindcss-scrim-gradients@0.4.2:
-    resolution: { integrity: sha512-ED7so7nOvwbKyikmOgkRNQAvDyYMVxQK6USQvboqN3tF9y28NObiK1YFS1ovC0kZ3kzWcf1LJvAgY/ZdDNosZg== }
+  tailwindcss-scrim-gradients@1.0.1:
+    resolution: { integrity: sha512-El0dpzTekE76T4QAoRrJuUYhQiSzHDpPwNGCw2c3giJVfI9F4MW69bnArF29JHLDEh0rtTTnyPOznQghKirZig== }
     peerDependencies:
       tailwindcss: ^3.0.0 || ^4.0.0
 
@@ -7235,7 +7235,7 @@ snapshots:
     dependencies:
       tailwindcss: 3.4.19(yaml@2.9.1)
 
-  tailwindcss-scrim-gradients@0.4.2(tailwindcss@3.4.19(yaml@2.9.1)):
+  tailwindcss-scrim-gradients@1.0.1(tailwindcss@3.4.19(yaml@2.9.1)):
     dependencies:
       tailwindcss: 3.4.19(yaml@2.9.1)
 
