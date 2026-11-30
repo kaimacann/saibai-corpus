@@ -36,7 +36,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "^0.9.4",
-		"@changesets/cli": "3.0.3",
+		"@changesets/cli": "3.1.0",
 		"@eslint/js": "^9",
 		"@headlessui/tailwindcss": "^0.2.2",
 		"@tailwindcss/typography": "^0.5.20",
