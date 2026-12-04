@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * scripts/quality-runner.mjs
+ * scripts/hygiene-runner.mjs
  */
 
 /*//////////////////////////////////////////////////
@@ -14,7 +14,7 @@ import { runQualityFromCfg as installedRunQualityFromCfg } from '@terra-symposiu
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const packagePath = relative(root, resolve(process.cwd()));
-if (packagePath.startsWith('..' + sep) || packagePath === '..') throw new Error(`Quality must run inside ${root}`);
+if (packagePath.startsWith('..' + sep) || packagePath === '..') throw new Error(`Hygiene must run inside ${root}`);
 const repoPackage = packagePath === '' || packagePath === 'config';
 const baseConfig = [join(root, 'quality.json'), join(root, 'config/quality.json')].find(existsSync);
 if (!baseConfig) throw new Error(`Missing quality.json in ${root}`);
@@ -69,7 +69,7 @@ if (!repoPackage) {
 		'documented-commands': false,
 	};
 }
-const cacheRoot = join(root, 'dist/cache/quality-runner');
+const cacheRoot = join(root, 'dist/cache/hygiene-runner');
 mkdirSync(cacheRoot, { recursive: true });
 const tmpDir = mkdtempSync(join(cacheRoot, 'run-'));
 const configPath = join(tmpDir, 'quality.json');
