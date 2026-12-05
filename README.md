@@ -23,12 +23,22 @@ Use Node.js 22.19 or later and pnpm 10.30.3.
 
 ```sh
 pnpm install --frozen-lockfile
+```
+
+The production build is written to `dist/site/`.
+
+## Development
+
+### Local servers
+
+Start the site and open it in your browser:
+
+```sh
 pnpm run dev
 ```
 
-The development server prints the local URL when it starts. The production build is written to `dist/site/`.
+The local server uses port `3030`.
 
-## Development
 ### Contributing
 #### Repository contents
 `src/pages/` defines the site, `src/components/` contains corpus and genealogy views, and `public/` holds published assets. The sensitivity notice and content terms are documented in `CONTENT-NOTICE.md`.

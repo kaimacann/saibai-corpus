@@ -10,7 +10,7 @@
 	"scripts": {
 		"verify": "pnpm run hygiene:all && pnpm run test && pnpm run build",
 		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" quality --all",
-		"dev": "cd .. && mkdir -p dist/cache/astro-types && astro dev --config config/astro.config.mjs",
+		"dev": "cd .. && mkdir -p dist/cache/astro-types && astro dev --config config/astro.config.mjs --open",
 		"build": "cd .. && mkdir -p dist/cache/astro-types && astro build --config config/astro.config.mjs",
 		"check": "cd .. && astro check --config config/astro.config.mjs --tsconfig config/tsconfig.json",
 		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" quality",
