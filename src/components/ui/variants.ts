@@ -1,20 +1,27 @@
 /**
  * src/components/ui/variants.ts
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
 import { cva } from 'class-variance-authority';
 
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
+
 /**
  * Semantic palette names available to the shared controls.
  */
 type UiColor = 'primary' | 'secondary' | 'gray' | 'destructive';
+
 /**
  * Treatment names used to build a semantic UI variant.
  */
 type UiType = 'default' | 'outline' | 'ghost' | 'tonal' | 'saturated' | 'underline';
+
 /**
  * Valid color and treatment combinations for action controls.
  */
@@ -24,6 +31,9 @@ export type ActionVariant = UiColor | `${UiColor}-${Exclude<UiType, 'default' | 
  * Valid color and treatment combinations for containing surfaces.
  */
 export type SurfaceVariant = UiColor | `${UiColor}-${Exclude<UiType, 'default' | 'underline'>}`;
+
+
+
 
 /**
  * Compiles semantic palette and size options into the shared action-button classes.

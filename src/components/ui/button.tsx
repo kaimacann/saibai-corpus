@@ -1,6 +1,7 @@
 /**
  * src/components/ui/button.tsx
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
@@ -10,6 +11,10 @@ import { Slot } from '@radix-ui/react-slot';
 import { cn } from '@utils';
 import { ACTION_VARIANTS, type ActionVariant } from './variants';
 
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
+
 /**
  * Visual variant options shared by button and link controls.
  */
@@ -17,6 +22,8 @@ type ButtonStyleProps = {
 	variant?: ActionVariant;
 	size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'icon';
 };
+
+
 
 /**
  * Renders a button or lets Radix Slot compose the action into its child.

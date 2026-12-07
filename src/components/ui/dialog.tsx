@@ -1,6 +1,7 @@
 /**
  * src/components/ui/dialog.tsx
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
@@ -11,6 +12,11 @@ import { cn } from '@utils';
 import { SURFACE_VARIANTS, type SurfaceVariant } from './variants';
 
 export const Dialog = Primitive.Root;
+
+/*//////////////////////////////////////////////////
+COMPONENTS
+//////////////////////////////////////////////////*/
+
 /**
  * Arranges dialog heading and supporting content with consistent spacing.
  *

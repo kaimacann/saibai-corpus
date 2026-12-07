@@ -1,6 +1,7 @@
 /**
  * src/components/carbon-icons.tsx
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
@@ -41,6 +42,10 @@ const ICON_PATHS = {
 function renderIconPath(p: string, i: number): React.JSX.Element {
 	return <path d={p} key={i} />;
 }
+
+/*//////////////////////////////////////////////////
+COMPONENTS
+//////////////////////////////////////////////////*/
 
 /**
  * Renders a Carbon Design System icon from the extracted dashboard icon set.

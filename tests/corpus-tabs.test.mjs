@@ -1,6 +1,7 @@
 /**
  * tests/corpus-tabs.test.mjs
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
@@ -17,6 +18,7 @@ const { outputText } = ts.transpileModule(await readFile(new URL('../src/lib/cor
 const { resolveCorpusTab } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 
 // Confirms shared URLs select supported tabs and malformed tabs use a safe default.
+
 /*//////////////////////////////////////////////////
 TESTS
 //////////////////////////////////////////////////*/

@@ -1,6 +1,7 @@
 /**
  * src/components/saibai-genealogy.tsx
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
@@ -18,6 +19,10 @@ import { PANEL_CLASSES, Player } from './saibai';
 import { getSpousePairChildren, markGenealogyNodeEndpoints } from '@lib/genealogy-endpoints';
 import type { Edge as ReactFlowEdge, Node, NodeProps } from '@xyflow/react';
 import type { Person } from '@lib/types';
+
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
 
 /**
  * React Flow node specialization used to render an individual person.
@@ -40,6 +45,9 @@ type GenealogyNode =
 	| (Node<Record<string, never>, 'marriageConnector'> & {
 			type: 'marriageConnector';
 	  });
+
+
+
 const SHARED_REGEX = /^./;
 
 const genealogyData: Person[] = [
@@ -318,6 +326,10 @@ function getLayoutedEls<TNode extends Node>(nodes: TNode[], edges: ReactFlowEdge
 		edges: [...edges],
 	};
 }
+
+/*//////////////////////////////////////////////////
+COMPONENTS
+//////////////////////////////////////////////////*/
 
 // hygiene-ignore single-use -- React Flow requires a stable custom node component identity to preserve node state and handles.
 /**

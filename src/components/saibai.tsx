@@ -10,7 +10,6 @@ IMPORTS
 //////////////////////////////////////////////////*/
 
 // API
-
 import { cn } from '@utils';
 import { useMediaStore } from '@vidstack/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -20,7 +19,6 @@ import { resolveCorpusTab } from '@lib/corpus-tabs';
 import { CarbonIcon } from './carbon-icons';
 
 // COMPONENTS
-
 import { ErrorBoundary } from '@components/ErrorBoundary';
 import { Button, ButtonLink } from '@components/ui/button';
 import { CONTROL_VARIANTS } from '@components/ui/variants';
@@ -32,10 +30,24 @@ import React from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
 
 // TYPES
-
 import type { JSX } from 'react';
 import type { ReactNode } from 'react';
 import type { MapGeography } from 'react-simple-maps';
+
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
+
+/**
+ * Footer identity and optional profile URL for a corpus contributor.
+ */
+type Contributor = readonly [name: string, href?: string];
+
+/**
+ * Identifier, label, style, and optional component for a corpus view.
+ */
+type CorpusTab = (typeof CORPUS_TABS)[number];
+
 
 export { Button, ButtonLink };
 
@@ -44,10 +56,6 @@ const LazyGenealogy = React.lazy(async (): Promise<{ default: typeof import('./s
 	default: (await import('./saibai-genealogy')).Genealogy,
 }));
 
-/**
- * Footer identity and optional profile URL for a corpus contributor.
- */
-type Contributor = readonly [name: string, href?: string];
 
 /**
  * Renders a contributor's name and optional profile destination in the footer.
@@ -116,6 +124,7 @@ export function Saibai(): JSX.Element {
 /*//////////////////////////////////////////////////
 REGEX
 //////////////////////////////////////////////////*/
+
 /**
  * Shared wrapper styles for corpus panels.
  */
@@ -561,10 +570,6 @@ const CORPUS_TABS = [
 	},
 ];
 
-/**
- * Identifier, label, style, and optional component for a corpus view.
- */
-type CorpusTab = (typeof CORPUS_TABS)[number];
 
 // hygiene-ignore single-use -- This module-level fallback retains a stable function identity across dashboard renders.
 /**

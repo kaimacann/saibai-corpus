@@ -1,15 +1,20 @@
 /**
  * src/lib/corpus-tabs.ts
  */
-/**
- * The corpus views that may be selected or shared through a URL.
- */
-export const CORPUS_TAB_IDS = ['Chronological', 'Geographic', 'Genealogical'] as const;
+
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
 
 /**
  * A valid tab identifier accepted by the corpus dashboard.
  */
 export type CorpusTabId = (typeof CORPUS_TAB_IDS)[number];
+/**
+ * The corpus views that may be selected or shared through a URL.
+ */
+export const CORPUS_TAB_IDS = ['Chronological', 'Geographic', 'Genealogical'] as const;
+
 
 /**
  * Resolves a shared tab URL while rejecting unknown values and retaining the configured fallback.

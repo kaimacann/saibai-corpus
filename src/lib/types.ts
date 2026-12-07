@@ -1,6 +1,11 @@
 /**
  * src/lib/types.ts
  */
+
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
+
 /**
  * A Saibai genealogy entry with family relationships and optional media.
  */
