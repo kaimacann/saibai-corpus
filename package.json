@@ -40,7 +40,7 @@
 		"@eslint/js": "^9",
 		"@headlessui/tailwindcss": "^0.2.2",
 		"@tailwindcss/typography": "^0.5.20",
-		"@terra-symposium/hygiene": "latest",
+		"@terra-symposium/hygiene": "3.0.2",
 		"@types/react": "^19.2.18",
 		"@types/react-dom": "^19.2.18",
 		"@types/topojson-client": "^3.1.5",
