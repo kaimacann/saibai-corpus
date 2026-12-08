@@ -76,7 +76,7 @@ if (!repoPackage) {
 		diff: false,
 		github: false,
 		command: false,
-		'documented-commands': false,
+		'documented-cmds': false,
 	};
 }
 const cacheRoot = join(root, 'dist/cache/hygiene-runner');

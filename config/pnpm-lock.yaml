@@ -88,7 +88,7 @@ importers:
         specifier: ^0.5.20
         version: 0.5.20(tailwindcss@4.3.5)
       '@terra-symposium/hygiene':
-        specifier: latest
+        specifier: 3.0.2
         version: 3.0.2(eslint@10.15.0(jiti@2.7.0))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@terra-symposium/skills':
         specifier: latest
