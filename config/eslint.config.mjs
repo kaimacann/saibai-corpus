@@ -1,11 +1,13 @@
 /**
  * config/eslint.config.mjs
+ * Defines repository ESLint rules and file-specific overrides.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import js from '@eslint/js';
 import astro from 'eslint-plugin-astro';
 import unusedImports from 'eslint-plugin-unused-imports';

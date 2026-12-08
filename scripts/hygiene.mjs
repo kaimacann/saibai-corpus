@@ -1,11 +1,13 @@
 /**
  * scripts/hygiene.mjs
+ * Provides the repository Hygiene command entry point.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import { runQualityFromCfg } from '@terra-symposium/hygiene/cli';
 import { fileURLToPath } from 'node:url';
 

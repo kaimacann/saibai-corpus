@@ -1,11 +1,13 @@
 /**
  * tests/error-boundary.test.mjs
+ * Verifies the application error boundary integration.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -46,7 +48,10 @@ test('stores a descendant render error for fallback rendering', () => {
 test('renders children before failure and a custom fallback after failure', () => {
 	const children = { type: 'section' };
 	const err = new Error('render failed');
-	const boundary = new ErrBoundary({ children, fallback: caughtErr => ({ type: 'fallback', error: caughtErr }) });
+	const boundary = new ErrBoundary({
+		children,
+		fallback: caughtErr => ({ type: 'fallback', error: caughtErr }),
+	});
 
 	assert.equal(boundary.render(), children);
 
@@ -78,7 +83,9 @@ test('reports the boundary name and component stack when an error is caught', ()
 test('uses the generic name and null stack when error metadata is absent', () => {
 	const reports = [];
 	const err = new Error('render failed');
-	new ErrBoundary({ onError: (caughtErr, report) => reports.push({ error: caughtErr, ...report }) }).componentDidCatch(err, {});
+	new ErrBoundary({
+		onError: (caughtErr, report) => reports.push({ error: caughtErr, ...report }),
+	}).componentDidCatch(err, {});
 
 	assert.deepEqual(reports, [{ error: err, name: 'Component', componentStack: null }]);
 });

@@ -1,13 +1,18 @@
 /**
  * src/lib/utils.ts
+ * Provides class-name composition helpers for the interface.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
-import { clsx, type ClassValue } from 'clsx';
+// API
+import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+
+// TYPES
+import type { ClassValue } from 'clsx';
 
 /**
  * Combines conditional class names and resolves conflicting Tailwind utilities.

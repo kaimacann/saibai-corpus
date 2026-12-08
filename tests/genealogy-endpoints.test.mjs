@@ -1,11 +1,13 @@
 /**
  * tests/genealogy-endpoints.test.mjs
+ * Verifies genealogy endpoint construction and validation.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';

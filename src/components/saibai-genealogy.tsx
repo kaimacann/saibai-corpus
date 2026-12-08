@@ -1,22 +1,35 @@
 /**
  * src/components/saibai-genealogy.tsx
+ * Renders the Saibai genealogy visualization and its interactions.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
+import { useMemo, useState } from 'react';
+import { useEdgesState, useNodesState, useReactFlow } from '@xyflow/react';
+import { getSpousePairChildren, markGenealogyNodeEndpoints } from '@lib/genealogy-endpoints';
+
+// COMPONENTS
 import Dagre from '@dagrejs/dagre';
-import React, { useMemo, useState } from 'react';
-import { Background, Handle, Panel, Position, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useReactFlow } from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+import React from 'react';
+import { Background, Handle, Panel, Position, ReactFlow, ReactFlowProvider } from '@xyflow/react';
 import { Button } from '@components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@components/ui/dialog';
 import { AlertError } from '@ui/alert';
 import { ErrorBoundary } from '@components/ErrorBoundary';
 import { CarbonIcon } from './carbon-icons';
-import { PANEL_CLASSES, Player } from './saibai';
-import { getSpousePairChildren, markGenealogyNodeEndpoints } from '@lib/genealogy-endpoints';
+import { Player } from './saibai';
+
+// DATA
+import { PANEL_CLASSES } from './saibai';
+
+// STYLES
+import '@xyflow/react/dist/style.css';
+
+// TYPES
 import type { Edge as ReactFlowEdge, Node, NodeProps } from '@xyflow/react';
 import type { Person } from '@lib/types';
 
@@ -45,8 +58,6 @@ type GenealogyNode =
 	| (Node<Record<string, never>, 'marriageConnector'> & {
 			type: 'marriageConnector';
 	  });
-
-
 
 const SHARED_REGEX = /^./;
 
@@ -365,7 +376,16 @@ function PersonNode({ data }: NodeProps<PersonGraphNode>) {
 	}
 	return (
 		<Button
-			onClick={() => setSelectedNode(genealogyData.find(matchesSelectedPerson) || { ...nodeData, spouseId: null, parents: [], children: [] })}
+			onClick={() =>
+				setSelectedNode(
+					genealogyData.find(matchesSelectedPerson) || {
+						...nodeData,
+						spouseId: null,
+						parents: [],
+						children: [],
+					},
+				)
+			}
 			disabled={!nodeData.audio}
 			size='xl'
 			className='h-20 max-w-48 flex-col gap-0 text-pretty px-4 py-2'
@@ -557,7 +577,12 @@ function LayoutFlow({ genealogyData }: { genealogyData: Person[] }): React.JSX.E
 					const edgeId = `edge-${marriageNodeId}-to-${c}`;
 					if (marriageChildEdgeSet.has(edgeId)) return;
 					marriageChildEdgeSet.add(edgeId);
-					nEdges.push({ id: edgeId, source: marriageNodeId, target: c, type: 'smoothstep' });
+					nEdges.push({
+						id: edgeId,
+						source: marriageNodeId,
+						target: c,
+						type: 'smoothstep',
+					});
 				}
 				getSpousePairChildren(genealogyData, p.id, p.spouseId).forEach(addMarriageChildEdge);
 				return;
@@ -570,7 +595,12 @@ function LayoutFlow({ genealogyData }: { genealogyData: Person[] }): React.JSX.E
 			 */
 			function addDirectChildEdge(c: string): void {
 				if (!personNodeMap.has(c)) return;
-				nEdges.push({ id: `edge-${p.id}-to-${c}`, source: p.id, target: c, type: 'smoothstep' });
+				nEdges.push({
+					id: `edge-${p.id}-to-${c}`,
+					source: p.id,
+					target: c,
+					type: 'smoothstep',
+				});
 			}
 			p.children.forEach(addDirectChildEdge);
 		}
@@ -667,7 +697,11 @@ function LayoutFlow({ genealogyData }: { genealogyData: Person[] }): React.JSX.E
 					<Button
 						type='button'
 						onClick={() => {
-							const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedEls(nodes, edges, { direction: 'TB', nodesep: 70, ranksep: 90 });
+							const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedEls(nodes, edges, {
+								direction: 'TB',
+								nodesep: 70,
+								ranksep: 90,
+							});
 							setNodes([...layoutedNodes]);
 							setEdges([...layoutedEdges]);
 							window.requestAnimationFrame(fitVisibleGraph);

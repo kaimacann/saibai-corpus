@@ -1,5 +1,6 @@
 /**
  * src/lib/corpus-tabs.ts
+ * Resolves corpus navigation tabs from the current route.
  */
 
 /*//////////////////////////////////////////////////
@@ -14,7 +15,6 @@ export type CorpusTabId = (typeof CORPUS_TAB_IDS)[number];
  * The corpus views that may be selected or shared through a URL.
  */
 export const CORPUS_TAB_IDS = ['Chronological', 'Geographic', 'Genealogical'] as const;
-
 
 /**
  * Resolves a shared tab URL while rejecting unknown values and retaining the configured fallback.
@@ -34,13 +34,13 @@ export function resolveCorpusTab(search: string, defaultTab: string): CorpusTabI
 /**
  * Narrows a query or configuration value to a supported corpus tab identifier.
  *
- * @param value Candidate tab value, including `null` when the URL omits it.
+ * @param val Candidate tab value, including `null` when the URL omits it.
  *
  * @returns Whether the candidate is one of the configured tab identifiers.
  */
-function isCorpusTabId(value: string | null): value is CorpusTabId {
+function isCorpusTabId(val: string | null): val is CorpusTabId {
 	for (const tabId of CORPUS_TAB_IDS) {
-		if (tabId === value) return true;
+		if (tabId === val) return true;
 	}
 	return false;
 }

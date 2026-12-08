@@ -1,11 +1,13 @@
 /**
  * src/components/ui/variants.ts
+ * Defines shared class variants for application controls and surfaces.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import { cva } from 'class-variance-authority';
 
 /*//////////////////////////////////////////////////
@@ -31,9 +33,6 @@ export type ActionVariant = UiColor | `${UiColor}-${Exclude<UiType, 'default' | 
  * Valid color and treatment combinations for containing surfaces.
  */
 export type SurfaceVariant = UiColor | `${UiColor}-${Exclude<UiType, 'default' | 'underline'>}`;
-
-
-
 
 /**
  * Compiles semantic palette and size options into the shared action-button classes.

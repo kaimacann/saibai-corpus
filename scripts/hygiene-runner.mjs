@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
  * scripts/hygiene-runner.mjs
+ * Runs the repository Hygiene commands and applies configured paths.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,16 +18,24 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const packagePath = relative(root, resolve(process.cwd()));
 if (packagePath.startsWith('..' + sep) || packagePath === '..') throw new Error(`Hygiene must run inside ${root}`);
 const repoPackage = packagePath === '' || packagePath === 'config';
-const baseConfig = [join(root, 'quality.json'), join(root, 'config/quality.json')].find(existsSync);
-if (!baseConfig) throw new Error(`Missing quality.json in ${root}`);
+const baseCfg = [join(root, 'quality.json'), join(root, 'config/quality.json')].find(existsSync);
+if (!baseCfg) throw new Error(`Missing quality.json in ${root}`);
 const args = process.argv.slice(2).filter(arg => arg !== '--');
 
 if (process.env.QUALITY_RUNNER_SCOPE_ONLY === '1') {
-	console.log(JSON.stringify({ root, package: packagePath || '.', scope: repoPackage ? 'repository' : 'package', config: baseConfig, args }));
+	console.log(
+		JSON.stringify({
+			root,
+			package: packagePath || '.',
+			scope: repoPackage ? 'repository' : 'package',
+			config: baseCfg,
+			args,
+		}),
+	);
 	process.exit(0);
 }
 
-const raw = JSON.parse(readFileSync(baseConfig, 'utf8'));
+const raw = JSON.parse(readFileSync(baseCfg, 'utf8'));
 raw.root = root;
 raw.configRoot = existsSync(join(root, 'config')) ? join(root, 'config') : root;
 const genLinks = [];
@@ -72,11 +82,11 @@ if (!repoPackage) {
 const cacheRoot = join(root, 'dist/cache/hygiene-runner');
 mkdirSync(cacheRoot, { recursive: true });
 const tmpDir = mkdtempSync(join(cacheRoot, 'run-'));
-const configPath = join(tmpDir, 'quality.json');
-writeFileSync(configPath, JSON.stringify(raw));
+const cfgPath = join(tmpDir, 'quality.json');
+writeFileSync(cfgPath, JSON.stringify(raw));
 try {
 	if (args[0] === 'quality' && !args.includes('--warn') && !args.includes('--fix') && !args.includes('--safe-fix')) args.push('--fix');
-	await (process.env.STANDARDS_QUALITY_RUNNER ? (await import(pathToFileURL(process.env.STANDARDS_QUALITY_RUNNER).href)).runQualityFromCfg : installedRunQualityFromCfg)(configPath, args);
+	await (process.env.STANDARDS_QUALITY_RUNNER ? (await import(pathToFileURL(process.env.STANDARDS_QUALITY_RUNNER).href)).runQualityFromCfg : installedRunQualityFromCfg)(cfgPath, args);
 } finally {
 	rmSync(tmpDir, { recursive: true, force: true });
 }

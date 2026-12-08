@@ -1,11 +1,13 @@
 /**
  * src/components/carbon-icons.tsx
+ * Defines the Carbon icon paths used by the corpus interface.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// TYPES
 import type { SVGProps } from 'react';
 
 const THIRTY_NUMERAL_PATH =

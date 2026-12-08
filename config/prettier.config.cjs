@@ -1,10 +1,11 @@
 /**
  * config/prettier.config.cjs
+ * Defines the shared formatting style for this repository.
  */
 /**
  * Shared formatting style for this repository.
  */
-const config = {
+const cfg = {
 	arrowParens: 'avoid',
 	jsxSingleQuote: true,
 	printWidth: 200,
@@ -13,5 +14,5 @@ const config = {
 	useTabs: true,
 	overrides: [{ files: ['**/*.md', '**/*.mdx'], options: { parser: 'mdx', objectWrap: 'collapse' } }],
 };
-config.plugins = [require.resolve('prettier-plugin-astro')];
-module.exports = config;
+cfg.plugins = [require.resolve('prettier-plugin-astro')];
+module.exports = cfg;

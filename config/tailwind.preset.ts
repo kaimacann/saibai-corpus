@@ -23,7 +23,7 @@ import scrimGradients from 'tailwindcss-scrim-gradients';
 import plugin from 'tailwindcss/plugin.js';
 
 // TYPES
-import type { Config, PluginAPI, PluginUtils } from 'tailwindcss/types/config';
+import type { Config, PluginAPI, PluginUtils } from 'tailwindcss/plugin.js';
 
 /*//////////////////////////////////////////////////
 HELPERS
@@ -36,8 +36,8 @@ HELPERS
  *
  * @returns A callback that formats the color with Tailwind's requested opacity.
  */
-function applyOpacityValue(variable: string) {
-	return (options: Partial<{ opacityVariable: string; opacityValue: number }>): string => `rgb(var(${variable}) / ${options?.opacityValue || '100'})`;
+function applyOpacityVal(variable: string) {
+	return (opts: Partial<{ opacityVariable: string; opacityValue: number }>): string => `rgb(var(${variable}) / ${opts?.opacityValue || '100'})`;
 }
 
 const legacyColorLevels = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
@@ -58,7 +58,7 @@ function colorScale(name: string) {
 	 * @returns The level and its opacity-aware color callback.
 	 */
 	function toLegacyColorEntry(l: (typeof legacyColorLevels)[number]) {
-		return [l, applyOpacityValue(`--${name}${l}`)] as const;
+		return [l, applyOpacityVal(`--${name}${l}`)] as const;
 	}
 	/**
 	 * Builds one callback entry for the numbered color scale.
@@ -68,9 +68,9 @@ function colorScale(name: string) {
 	 * @returns The level and its opacity-aware color callback.
 	 */
 	function toNumberedColorEntry(l: (typeof colorLevels)[number]) {
-		return [l, applyOpacityValue(`--${name}-${l}`)] as const;
+		return [l, applyOpacityVal(`--${name}-${l}`)] as const;
 	}
-	return Object.fromEntries([...legacyColorLevels.map(toLegacyColorEntry), ...colorLevels.map(toNumberedColorEntry)]) as Record<number, ReturnType<typeof applyOpacityValue>>;
+	return Object.fromEntries([...legacyColorLevels.map(toLegacyColorEntry), ...colorLevels.map(toNumberedColorEntry)]) as Record<number, ReturnType<typeof applyOpacityVal>>;
 }
 
 const transform =
@@ -116,7 +116,7 @@ function gridLines(start: number, end: number) {
  * @returns The scale key and its opacity-aware color callback.
  */
 function toGrayColorEntry(n: (typeof colorLevels)[number]) {
-	return [n, applyOpacityValue(`--gray-${n}`)] as const;
+	return [n, applyOpacityVal(`--gray-${n}`)] as const;
 }
 
 const preset: Omit<Config, 'content'> = {
@@ -172,17 +172,19 @@ const preset: Omit<Config, 'content'> = {
 			borderRadius: { 100: '100%' },
 			colors: {
 				primary: colorScale('primary'),
-				gray: Object.fromEntries(colorLevels.map(toGrayColorEntry)) as Record<number, ReturnType<typeof applyOpacityValue>>,
+				gray: Object.fromEntries(colorLevels.map(toGrayColorEntry)) as Record<number, ReturnType<typeof applyOpacityVal>>,
 				secondary: colorScale('secondary'),
-				accent: applyOpacityValue('--accent'),
-				'accent-foreground': applyOpacityValue('--accent-foreground'),
-				ring: applyOpacityValue('--ring'),
-				background: applyOpacityValue('--background'),
+				accent: applyOpacityVal('--accent'),
+				'accent-foreground': applyOpacityVal('--accent-foreground'),
+				ring: applyOpacityVal('--ring'),
+				background: applyOpacityVal('--background'),
 			},
-			ringColor: { ring: applyOpacityValue('--ring') },
-			ringOffsetColor: { background: applyOpacityValue('--background') },
+			ringColor: { ring: applyOpacityVal('--ring') },
+			ringOffsetColor: { background: applyOpacityVal('--background') },
 			scale: { 175: '1.75', 200: '2' },
-			minWidth: ({ theme: t }: PluginUtils): Record<string, string> => ({ ...(t('maxWidth') as Record<string, string>) }),
+			minWidth: ({ theme: t }: PluginUtils): Record<string, string> => ({
+				...(t('maxWidth') as Record<string, string>),
+			}),
 			// Simple 20 column grid
 			gridTemplateColumns: { 20: 'repeat(20, minmax(0, 1fr))' },
 			// Simple 20 row grid

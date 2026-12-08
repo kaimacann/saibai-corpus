@@ -1,5 +1,6 @@
 /**
  * src/env.d.ts
+ * Declares application-specific types for external modules.
  */
 declare module 'react-simple-maps' {
 	import type React from 'react';

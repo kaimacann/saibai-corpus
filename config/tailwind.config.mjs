@@ -1,11 +1,13 @@
 /**
  * config/tailwind.config.mjs
+ * Configures Tailwind content paths, plugins, and the shared preset.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import preset from './tailwind.preset.ts';
 import vidstack from 'vidstack/tailwind.cjs';
 

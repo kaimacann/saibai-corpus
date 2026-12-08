@@ -14,20 +14,24 @@ import { cn } from '@utils';
 import { useMediaStore } from '@vidstack/react';
 import { useEffect, useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
-import 'vidstack/styles/base.css';
 import { resolveCorpusTab } from '@lib/corpus-tabs';
-import { CarbonIcon } from './carbon-icons';
 
 // COMPONENTS
+import { CarbonIcon } from './carbon-icons';
 import { ErrorBoundary } from '@components/ErrorBoundary';
 import { Button, ButtonLink } from '@components/ui/button';
-import { CONTROL_VARIANTS } from '@components/ui/variants';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@components/ui/dialog';
 import { AlertError } from '@ui/alert';
 import * as Tabs from '@radix-ui/react-tabs';
 import { MediaMuteButton, MediaOutlet, MediaPlayButton, MediaPlayer, MediaSeekButton, MediaSliderThumbnail, MediaSliderValue, MediaTime, MediaTimeSlider } from '@vidstack/react';
 import React from 'react';
 import { ComposableMap, Geographies, Geography, ZoomableGroup } from 'react-simple-maps';
+
+// DATA
+import { CONTROL_VARIANTS } from '@components/ui/variants';
+
+// STYLES
+import 'vidstack/styles/base.css';
 
 // TYPES
 import type { JSX } from 'react';
@@ -48,14 +52,16 @@ type Contributor = readonly [name: string, href?: string];
  */
 type CorpusTab = (typeof CORPUS_TABS)[number];
 
-
 export { Button, ButtonLink };
 
 // hygiene-ignore single-use -- React.lazy must retain the same component type across dashboard renders.
-const LazyGenealogy = React.lazy(async (): Promise<{ default: typeof import('./saibai-genealogy').Genealogy }> => ({
-	default: (await import('./saibai-genealogy')).Genealogy,
-}));
-
+const LazyGenealogy = React.lazy(
+	async (): Promise<{
+		default: typeof import('./saibai-genealogy').Genealogy;
+	}> => ({
+		default: (await import('./saibai-genealogy')).Genealogy,
+	}),
+);
 
 /**
  * Renders a contributor's name and optional profile destination in the footer.
@@ -526,18 +532,18 @@ MAIN CORPUS DASHBOARD
  *
  * @remarks Navigation trigger for the Corpus Radix UI tabs with active link syncing and scrolling.
  *
- * @param value - Identifies the specific tab panel.
+ * @param val - Identifies the specific tab panel.
  * @param children - Button label/content.
  *
  * @returns A tabs trigger that updates the URL and scrolls to the history panel when selected.
  */
-function TabsTrigger({ value, children }: { value: string; children: React.ReactNode }): React.JSX.Element {
+function TabsTrigger({ value: val, children }: { value: string; children: React.ReactNode }): React.JSX.Element {
 	return (
 		<Tabs.Trigger
-			value={value}
+			value={val}
 			onClick={() => {
 				if (typeof window !== 'undefined') {
-					window.history.replaceState({}, '', `${window.location.pathname}?tab=${encodeURIComponent(value)}#history`);
+					window.history.replaceState({}, '', `${window.location.pathname}?tab=${encodeURIComponent(val)}#history`);
 					document.getElementById('history')?.scrollIntoView({ behavior: 'smooth' });
 				}
 			}}
@@ -569,7 +575,6 @@ const CORPUS_TABS = [
 		Component: LazyGenealogy,
 	},
 ];
-
 
 // hygiene-ignore single-use -- This module-level fallback retains a stable function identity across dashboard renders.
 /**

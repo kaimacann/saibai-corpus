@@ -1,12 +1,14 @@
 /**
  * config/astro.config.mjs
+ * Configures Astro integrations and the application build.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
-import { terraErrorBoundaryIntegration as __terraErrorBoundaryIntegration } from '@terra-symposium/boundaries/astro-integration';
+// API
+import { terraErrBoundaryIntegration as __terraErrBoundaryIntegration } from '@terra-symposium/boundaries/astro-integration';
 import react from '@astrojs/react';
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +20,7 @@ export default defineConfig({
 	cacheDir: fileURLToPath(new URL('../dist/cache/astro/', import.meta.url)),
 	server: { port: 3030, strictPort: true },
 	output: 'static',
-	integrations: [__terraErrorBoundaryIntegration(), react()],
+	integrations: [__terraErrBoundaryIntegration(), react()],
 	vite: {
 		cacheDir: fileURLToPath(new URL('../dist/cache/vite/', import.meta.url)),
 		css: { postcss: fileURLToPath(new URL('./', import.meta.url)) },

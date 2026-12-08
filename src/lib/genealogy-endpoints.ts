@@ -1,11 +1,13 @@
 /**
  * src/lib/genealogy-endpoints.ts
+ * Builds and validates genealogy data service endpoints.
  */
 
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// TYPES
 import type { Person } from '@lib/types';
 
 // hygiene-ignore single-use -- This exported graph operation is exercised directly by genealogy endpoint tests and used by the renderer.

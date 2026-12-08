@@ -1,5 +1,6 @@
 /**
  * src/lib/types.ts
+ * Defines shared domain types for Saibai corpus data.
  */
 
 /*//////////////////////////////////////////////////
