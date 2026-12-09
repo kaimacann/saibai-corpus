@@ -19,6 +19,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.12.0
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir config install --frozen-lockfile
       - run: pnpm run skills:prepare
       - run: pnpm run skills:check

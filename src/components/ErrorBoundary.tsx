@@ -1,5 +1,5 @@
 /**
  * src/components/ErrorBoundary.tsx
- * Re-exports the shared React error boundary for application use.
+ * Preserve the application-facing error boundary name for the latest shared package API.
  */
-export { ErrorBoundary } from '@terra-symposium/boundaries/react';
+export { ErrBoundary as ErrorBoundary } from '@terra-symposium/boundaries/react';
