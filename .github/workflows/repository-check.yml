@@ -21,7 +21,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: config/pnpm-lock.yaml
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm --dir config install --frozen-lockfile
       - name: Check quality
         run: pnpm run hygiene:all
       - name: Require committed quality fixes

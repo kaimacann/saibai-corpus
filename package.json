@@ -18,7 +18,7 @@
 	},
 	"dependencies": {
 		"@astrojs/react": "^6.0.4",
-		"@dagrejs/dagre": "^1.1.4",
+		"@dagrejs/dagre": "^3.1.4",
 		"@radix-ui/react-dialog": "^1.1.15",
 		"@radix-ui/react-slot": "^1.2.4",
 		"@radix-ui/react-tabs": "^1.1.12",
@@ -31,7 +31,7 @@
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"react-simple-maps": "^3.0.0",
-		"tailwind-merge": "^2.6.0",
+		"tailwind-merge": "^3.7.3",
 		"topojson-client": "^3.1.0"
 	},
 	"devDependencies": {
@@ -41,6 +41,7 @@
 		"@headlessui/tailwindcss": "^0.2.2",
 		"@tailwindcss/typography": "^0.5.20",
 		"@terra-symposium/hygiene": "3.0.2",
+		"@terra-symposium/skills": "latest",
 		"@types/react": "^19.2.18",
 		"@types/react-dom": "^19.2.18",
 		"@types/topojson-client": "^3.1.5",
@@ -52,15 +53,14 @@
 		"husky": "9.1.7",
 		"knip": "^6.33.0",
 		"postcss": "^8.5.26",
-		"prettier": "^3.9.6",
+		"prettier": "^3.10.2",
 		"prettier-plugin-astro": "^1.1.2",
-		"tailwindcss": "^4.3.5",
+		"tailwindcss": "^3.4.19",
 		"tailwindcss-animate": "^1.0.7",
 		"tailwindcss-scrim-gradients": "^1.0.1",
 		"typescript": "^5.9.3",
 		"typescript-eslint": "^8",
-		"vidstack": "^0.4.5",
-		"@terra-symposium/skills": "latest"
+		"vidstack": "^0.4.5"
 	},
 	"engines": {
 		"node": ">=22.19.0"

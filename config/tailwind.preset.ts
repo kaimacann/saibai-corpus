@@ -23,7 +23,7 @@ import scrimGradients from 'tailwindcss-scrim-gradients';
 import plugin from 'tailwindcss/plugin.js';
 
 // TYPES
-import type { Config, PluginAPI, PluginUtils } from 'tailwindcss/plugin.js';
+import type { Config, PluginAPI, PluginUtils } from 'tailwindcss/types/config';
 
 /*//////////////////////////////////////////////////
 HELPERS
