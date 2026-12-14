@@ -18,7 +18,7 @@
 		"terra:update-latest": "pnpm update --latest --recursive '@terra-symposium/*'"
 	},
 	"dependencies": {
-		"@astrojs/react": "^6.0.4",
+		"@astrojs/react": "^7.1.10",
 		"@dagrejs/dagre": "^3.1.4",
 		"@radix-ui/react-dialog": "^1.1.15",
 		"@radix-ui/react-slot": "^1.2.4",
