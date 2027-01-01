@@ -19,3 +19,9 @@ overrides:
   zod@>=4.0.0 <4.6.6: 4.6.6
   semver@6: 6.3.2
   semver@7: 7.8.6
+  # Temporary exact SVGO 4.1.0 security bridge; parent declares css-select ^6 and css-what ^7.
+  # Retire on a maintained compatible parent release after native gates.
+  'svgo@4.1.0>css-select': 7.0.0
+  'svgo@4.1.0>css-what': 8.1.0
+  'css-select@7.0.0>css-what': 8.1.0
+  'css-select@7.0.0>domutils': 4.1.2
